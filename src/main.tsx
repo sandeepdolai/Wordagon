@@ -1,24 +1,638 @@
-import React,{useState,useEffect} from 'react';import{createRoot}from'react-dom/client';import './style.css';
-const words=[['JOYFUL','Feeling or showing happiness',3],['CURIOUS','Eager to discover something',4],['PATIENT','Able to wait calmly',2],['CREATIVE','Able to produce original ideas',3],['GRATEFUL','Feeling thankful',3],['RESILIENT','Able to recover from difficulty',4],['AMBITIOUS','Determined to succeed',3],['GENEROUS','Willing to give',2],['CONFIDENT','Sure of your abilities',4],['SERENITY','A state of calm',3]] as const;
-const ranks=['Bronze','Silver','Gold','Platinum','Diamond','Master','Grandmaster','Legend'];const thresholds=[0,500,1000,1500,2000,3000,4000,5000];
-const practiceKey = 'wordagon-practice';
-function loadPractice(): string[] {
-  try {
-    const saved = JSON.parse(localStorage.getItem(practiceKey) ?? '[]');
-    return Array.isArray(saved) ? saved.filter(word => typeof word === 'string') : [];
-  } catch {
-    return [];
-  }
+import React, { useEffect, useState } from 'react'
+import { createRoot } from 'react-dom/client'
+import {
+  House,
+  Swords,
+  UserRound,
+  Trophy,
+  Settings,
+  ArrowRight,
+  Brain,
+  Zap,
+  ChevronRight,
+  ChevronLeft,
+  LockKeyhole,
+  Check,
+  Crown,
+  Smile,
+  Bot,
+  Sun,
+  Moon,
+  Target,
+  Clock3,
+  UsersRound,
+} from 'lucide-react'
+import { Badge } from './Badge'
+import { Game, Review } from './Game'
+import { words, ranks, bots, shuffled, type Word, type Mode, type Run, type Summary } from './content'
+import './style.css'
+
+type Screen = 'Home' | 'Battle' | 'Ranks' | 'Profile' | 'Settings' | 'Multiplayer' | 'Memory' | 'Results'
+type Recall = { due: number; stage: number }
+type Profile = {
+  progress: number
+  light: boolean
+  seen: string[]
+  memory: Record<string, Recall>
+  best: number
+  matches: number
+  wins: number
+  seconds: number
+  opponent: number
 }
-function savePractice(words: string[]) {
-  try {
-    localStorage.setItem(practiceKey, JSON.stringify(words));
-  } catch {
-    // Browsers can block storage or run out of space. Keep playing in memory.
+const storage = 'wordagon-v2'
+const pageSize = 10
+const day = 86400000
+function load(): Profile {
+  const p: Profile = {
+    progress: 0,
+    light: false,
+    seen: [],
+    memory: {},
+    best: 0,
+    matches: 0,
+    wins: 0,
+    seconds: 10,
+    opponent: 1,
   }
+  try {
+    const data = JSON.parse(localStorage.getItem(storage) || 'null')
+    const history = data?.seen ?? JSON.parse(localStorage.getItem('wordagon-practice') || '[]')
+    if (Array.isArray(history)) p.seen = words.filter((w) => history.includes(w.text)).map((w) => w.text)
+    if (data) {
+      p.light = data.light === true
+      for (const field of ['best', 'matches', 'wins', 'progress', 'seconds', 'opponent'] as const)
+        if (Number.isSafeInteger(data[field]) && data[field] >= 0) p[field] = data[field]
+      if (p.progress > words.length) p.progress = 0
+      if (p.seconds < 2 || p.seconds > 60) p.seconds = 10
+      if (!bots[p.opponent]) p.opponent = 1
+      for (const text of p.seen) {
+        const item = data.memory?.[text]
+        if (item && [1, 2, 3].includes(item.stage) && Number.isFinite(item.due)) p.memory[text] = item
+      }
+    }
+  } catch {}
+  return p
 }
-function App(){const[page,setPage]=useState('Home'),[mode,setMode]=useState('Journey'),[op,setOp]=useState('Rival'),[limit,setLimit]=useState(10),[idx,setIdx]=useState(0),[bot,setBot]=useState(0),[score,setScore]=useState(0),[botScore,setBotScore]=useState(0),[deadline,setDeadline]=useState(0),[botDeadline,setBotDeadline]=useState(0),[now,setNow]=useState(Date.now()),[started,setStarted]=useState(0),[finished,setFinished]=useState(0),[feedback,setFeedback]=useState(''),[dark,setDark]=useState(true),[seen,setSeen]=useState<string[]>(loadPractice);const battle=mode==='Bot Battle',timed=battle||mode==='Speed Run',rank=0;const w=words[idx%words.length];const delay=()=>Math.min(limit*1000,(op==='Rookie'?8000:op==='Rival'?5000:2500)*(0.7+Math.random()*.6));
-function begin(m:string){const t=Date.now();setMode(m);setIdx(0);setBot(0);setScore(0);setBotScore(0);setFeedback('');setStarted(t);setFinished(0);setNow(t);setDeadline(t+(m==='Speed Run'?60:limit)*1000);setBotDeadline(t+delay());setPage('Play')}
-function advance(correct:boolean){if(idx>=words.length)return;const t=Date.now();if(correct){setScore(s=>s+1);setSeen(s=>Array.from(new Set([...s,w[0]])))}setFeedback(correct?'Correct!':'Answer: '+w[0]);setIdx(i=>i+1);if(idx===words.length-1)setFinished(t);if(battle)setDeadline(t+limit*1000)}
-useEffect(() => savePractice(seen), [seen]);useEffect(()=>{if(page!=='Play')return;const id=setInterval(()=>setNow(Date.now()),100);return()=>clearInterval(id)},[page]);useEffect(()=>{if(page!=='Play')return;if(battle&&idx<10&&now>=deadline)advance(false);if(battle&&bot<10&&now>=botDeadline){setBot(b=>b+1);if(Math.random()<(op==='Rookie'?.65:op==='Rival'?.85:.97))setBotScore(s=>s+1);setBotDeadline(now+delay())}if((idx>=10&&(!battle||bot>=10))||(mode==='Speed Run'&&now>=deadline))setPage('Results')},[now,page,idx,bot]);function answer(k:string){if(page==='Play'&&idx<10&&(!timed||Date.now()<deadline))advance(k===w[0][w[2]])}useEffect(()=>{const f=(e:KeyboardEvent)=>{if(/^[a-z]$/i.test(e.key))answer(e.key.toUpperCase())};window.addEventListener('keydown',f);return()=>window.removeEventListener('keydown',f)},[page,idx,deadline,mode]);const open=(m:string)=>{setMode(m);if(m==='Journey'||m==='Speed Run'||m==='Memory')begin(m);else setPage('Setup')};return <main className={dark?'':'light'}><header><strong>WORDAGON<span>.</span></strong><button onClick={()=>setPage('Settings')} aria-label="Settings">⚙</button><button onClick={()=>setPage('Profile')} aria-label="Profile">◎</button></header>{page==='Home'?<><section className="rank"><small>YOUR RANK</small><h2>Bronze</h2><p>0 words mastered · {seen.length} practiced</p><progress value={0} max={500}/><small>500 mastered words to Silver</small></section><button className="journey" onClick={()=>open('Journey')}><small>JOURNEY · LEVEL 1</small><h2>Continue playing →</h2><p>Build your vocabulary, one word at a time.</p></button><div className="grid">{['Bot Battle','Speed Run','Multiplayer','Memory'].map((m,i)=><button className="tile" key={m} onClick={()=>open(m)}><b className="symbol">{['⚔','◷','◎','◇'][i]}</b><h3>{m}</h3><small>{['Challenge a bot','Race the clock','Play with friends','Review words'][i]}</small></button>)}</div></>:page==='Setup'?<><h1>{mode}</h1>{mode==='Multiplayer'?<section>Online multiplayer is not connected yet.</section>:<>{['Rookie','Rival','Final Boss'].map((o,i)=><button className={'option '+(op===o?'selected':'')} onClick={()=>setOp(o)} key={o}>{o}<small>{['Easy','Medium','Hard'][i]}</small></button>)}<section><h3>Time per word</h3><div className="presets">{[3,5,10,15,20,30].map(n=><button className={limit===n?'selected':''} onClick={()=>setLimit(n)} key={n}>{n}s</button>)}</div><label>Custom: {limit} seconds<input type="range" min="2" max="60" value={limit} onChange={e=>setLimit(+e.target.value)}/></label></section><button className="primary" onClick={()=>begin(mode)}>Start battle</button></>}</>:page==='Play'?<><div className="status"><button onClick={()=>setPage('Home')}>×</button><small>{mode} · {Math.min(idx+1,10)}/10</small><b>{score*100} pts</b></div>{battle&&<section className="versus"><div>You<b>{score*100}</b><small>{idx}/10</small></div><span>VS</span><div>{op}<b>{botScore*100}</b><small>{bot}/10</small></div></section>}{timed&&idx<10&&<><h2 className="timer">{Math.max(0,Math.ceil((deadline-now)/1000))}s</h2><progress max={battle?limit*1000:60000} value={Math.max(0,deadline-now)}/></>}{idx<10?<><div className="clue"><small>COMPLETE THE WORD</small><h3>{w[1]}</h3></div><div className="letters">{w[0].split('').map((c,i)=><div className={i===w[2]?'active':''} key={i}>{i===w[2]?'_':c}</div>)}</div><p className="feedback" role="status">{feedback||'Choose the missing letter'}</p><div className="keyboard">{['QWERTYUIOP','ASDFGHJKL','ZXCVBNM'].map(row=><div key={row}>{row.split('').map(k=><button key={k} onClick={()=>answer(k)}>{k}</button>)}</div>)}</div></>:<section>Finished. Waiting for opponent…</section>}</>:page==='Results'?<section><h1>{battle?(score>botScore?'Victory':score<botScore?'Defeat':'Draw'):'Challenge complete'}</h1><h2>{score}/10 correct</h2>{battle&&<p>{op}: {botScore}/10 correct</p>}<button className="primary" onClick={()=>begin(mode)}>Play again</button></section>:page==='Ranks'?<><h1>Ranks</h1>{ranks.map((r,i)=><section key={r}>{r}<small>{thresholds[i]} mastered words</small></section>)}</>:page==='Profile'?<section><h1>Guest player</h1><p>{seen.length} unique words practiced</p><p>Mastery verification not yet enabled.</p></section>:page==='Settings'?<section><h1>Settings</h1><button onClick={()=>setDark(d=>!d)}>{dark?'Light':'Dark'} theme</button></section>:null}<nav>{['Home','Battle','Ranks','Profile'].map((p,i)=><button className={page===p?'current':''} key={p} onClick={()=>p==='Battle'?open('Bot Battle'):setPage(p)}><span>{['⌂','⚔','◇','◎'][i]}</span>{p}</button>)}</nav></main>}
-createRoot(document.getElementById('root')!).render(<App/>);
+function Robot() {
+  return (
+    <svg
+      width="24"
+      height="24"
+      viewBox="0 0 24 24"
+      strokeWidth="2"
+      fill="none"
+      stroke="currentColor"
+      strokeLinecap="round"
+    >
+      <rect x="5" y="7.5" width="14" height="10" rx="3.5" />
+      <path d="M12 6v1M10 12v.6M14 12v.6" />
+    </svg>
+  )
+}
+const links = [
+  ['Home', House],
+  ['Battle', Swords],
+  ['Ranks', Trophy],
+  ['Profile', UserRound],
+] as const
+const modes = [
+  ['Bot Battle', '3 opponents', Robot],
+  ['Speed Run', '60 seconds', Zap],
+  ['Multiplayer', 'Play together', Swords],
+  ['Memory', 'Your vocabulary', Brain],
+] as const
+function winner(r: Summary) {
+  const op = r.opponent
+  if (!op) return 0
+  return Math.sign(r.correct - op.correct || op.time - r.time)
+}
+function App() {
+  const [p, update] = useState(load)
+  const [screen, go] = useState<Screen>('Home')
+  const [game, start] = useState<Run | null>(null)
+  const [result, setResult] = useState<Summary | null>(null)
+  const [review, openReview] = useState<Word | null>(null)
+  const [temporary, temp] = useState(false)
+  const [now, setNow] = useState(Date.now)
+  const mastered = Object.values(p.memory).filter((r) => r.stage === 3).length
+  const tier = ranks.reduce((last, r, i) => (mastered >= r.min ? i : last), 0)
+  const rank = ranks[tier],
+    next = ranks[tier + 1]
+  const level = Math.min(words.length / pageSize, Math.floor(p.progress / pageSize) + 1)
+  const practiced = p.seen.map((key) => words.find((w) => w.text === key)!).filter(Boolean)
+  // Stage 1 tests spelling now. Stage 2 waits for a full day before recall.
+  const due = practiced.filter(
+    (w) => !p.memory[w.text] || (p.memory[w.text].due <= now && p.memory[w.text].stage < 3),
+  )
+  const waiting = practiced.filter((w) => p.memory[w.text]?.due > now && p.memory[w.text].stage < 3)
+  const tweak = (values: Partial<Profile>) => update((old) => ({ ...old, ...values }))
+  useEffect(() => {
+    try {
+      localStorage.setItem(storage, JSON.stringify(p))
+    } catch {
+      temp(true)
+    }
+    document.documentElement.classList.toggle('light', p.light)
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute('content', p.light ? '#f5f5f7' : '#09090b')
+  }, [p])
+  useEffect(() => {
+    window.scrollTo(0, 0)
+    setNow(Date.now())
+    if (screen === 'Memory') {
+      const id = setInterval(() => setNow(Date.now()), 15000)
+      return () => clearInterval(id)
+    }
+  }, [screen, game, review])
+  function play(mode: Mode, replay = false) {
+    let deck = words.slice(0, pageSize),
+      offset = 0
+    if (mode === 'Journey') {
+      const position = replay || p.progress === words.length ? 0 : p.progress
+      offset = position % pageSize
+      deck = words.slice(position - offset, position - offset + pageSize)
+      if (!position && p.progress) tweak({ progress: 0 })
+    } else if (mode === 'Memory') {
+      deck = shuffled(practiced).slice(0, pageSize)
+      if (!deck.length) return play('Journey')
+    } else {
+      deck = shuffled(words)
+        .slice(0, mode === 'Speed Run' ? words.length : pageSize)
+        .map((w) => ({ ...w, gap: Math.floor(Math.random() * w.text.length) }))
+    }
+    if (screen === 'Results')
+      go(mode === 'Bot Battle' ? 'Battle' : mode === 'Multiplayer' ? 'Multiplayer' : 'Home')
+    start({ mode, deck, offset, seconds: p.seconds, opponent: p.opponent })
+  }
+  function record(w: Word, position: number) {
+    if (!game || game.mode === 'Multiplayer') return
+    update((old) => ({
+      ...old,
+      seen: old.seen.includes(w.text) ? old.seen : [...old.seen, w.text],
+      progress: game.mode === 'Journey' ? words.indexOf(game.deck[0]) + position : old.progress,
+    }))
+  }
+  function finish(summary: Summary) {
+    if (summary.mode === 'Speed Run') tweak({ best: Math.max(p.best, summary.correct) })
+    if (summary.mode === 'Bot Battle')
+      tweak({ matches: p.matches + 1, wins: p.wins + Number(winner(summary) > 0) })
+    setResult(summary)
+    start(null)
+    go('Results')
+  }
+  function reviewed(pass: boolean) {
+    if (!review) return
+    const key = review.text,
+      old = p.memory[key]
+    if (pass) {
+      const stage = Math.min(3, (old?.stage || 0) + 1)
+      tweak({ memory: { ...p.memory, [key]: { stage, due: stage === 2 ? Date.now() + day : 0 } } })
+    } else if (old) {
+      const { [key]: removed, ...rest } = p.memory
+      tweak({ memory: rest })
+    }
+    openReview(null)
+  }
+  // Keep the game outside the shell so the global nav never covers the keys.
+  if (game) return <Game run={game} record={record} close={() => start(null)} finish={finish} />
+  if (review)
+    return (
+      <Review
+        word={review}
+        spell={!!p.memory[review.text]}
+        done={reviewed}
+        close={() => openReview(null)}
+      />
+    )
+  const active = screen === 'Multiplayer' ? 'Battle' : screen
+  const nav = (
+    <nav aria-label="Main">
+      {links.map(([label, Icon]) => (
+        <button
+          key={label}
+          aria-current={active === label ? 'page' : undefined}
+          onClick={() => go(label)}
+        >
+          <Icon size={18} />
+          {label}
+        </button>
+      ))}
+    </nav>
+  )
+  const rankCard = (
+    <button
+      className="rank-card panel"
+      onClick={() => go('Ranks')}
+      style={{ '--rank': rank.color } as React.CSSProperties}
+    >
+      <small>YOUR RANK</small>
+      <strong>{rank.name}</strong>
+      <Badge tier={tier} />
+      <span>
+        {mastered.toLocaleString('en-US')} {mastered === 1 ? 'word' : 'words'} mastered
+      </span>
+      <div className="track">
+        <div
+          style={{ width: (next ? (100 * (mastered - rank.min)) / (next.min - rank.min) : 100) + '%' }}
+        />
+      </div>
+      <span>
+        {next
+          ? (next.min - mastered).toLocaleString('en-US') +
+            (next.min - mastered === 1 ? ' word to ' : ' words to ') +
+            next.name
+          : 'All ranks unlocked'}
+      </span>
+    </button>
+  )
+  const complete = p.progress === words.length
+  const home = (
+    <div className="home">
+      {rankCard}
+      <button className="journey" onClick={() => play('Journey')}>
+        <small>JOURNEY · LEVEL {level}</small>
+        <strong>{complete ? 'Play again' : 'Continue playing'}</strong>
+        <span>
+          {complete
+            ? 'Replay your journey.'
+            : p.progress % 10
+              ? 'Resume at word ' + ((p.progress % 10) + 1) + ' of 10.'
+              : 'Discover your next words.'}
+          <ArrowRight size={17} />
+        </span>
+      </button>
+      <div className="modes">
+        {modes.map(([name, label, Icon]) => (
+          <button
+            className="panel mode"
+            key={name}
+            onClick={() => {
+              if (name === 'Speed Run') play(name)
+              else go(name === 'Bot Battle' ? 'Battle' : name)
+            }}
+          >
+            <Icon size={24} />
+            <b>{name}</b>
+            <span>{label}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+  const multi = screen === 'Multiplayer'
+  const battle = (
+    <>
+      <h1>{multi ? 'Multiplayer' : 'Bot Battle'}</h1>
+      {multi ? (
+        <section className="panel info">
+          <UsersRound />
+          <h2>Two players, one screen</h2>
+          <p>
+            Sit across from each other on a phone or side by side on a larger screen. Tap your own
+            keyboard to race through the same ten words.
+          </p>
+          <p>Online matches aren’t available yet.</p>
+        </section>
+      ) : (
+        <div className="list opponents">
+          {bots.map((b, i) => {
+            const Symbol = [Smile, Bot, Crown][i]
+            return (
+              <button
+                className="row"
+                key={b.name}
+                aria-pressed={p.opponent === i}
+                onClick={() => tweak({ opponent: i })}
+              >
+                <div className={'avatar bot' + i}>
+                  <Symbol size={25} />
+                </div>
+                <div>
+                  <b>{b.name}</b>
+                  <span>{b.skill}</span>
+                </div>
+                <div className="radio">{i === p.opponent && <Check size={15} />}</div>
+              </button>
+            )
+          })}
+        </div>
+      )}
+      <section className="panel time-options">
+        <div>
+          <b>Time per word</b>
+          <strong>{p.seconds}s</strong>
+        </div>
+        <div className="presets">
+          {[3, 5, 10, 15, 20, 30].map((time) => (
+            <button
+              key={time}
+              aria-pressed={p.seconds === time}
+              onClick={() => tweak({ seconds: time })}
+            >
+              {time}s
+            </button>
+          ))}
+        </div>
+        <label>
+          Custom time
+          <input
+            type="range"
+            min="2"
+            max="60"
+            value={p.seconds}
+            onChange={(e) => tweak({ seconds: +e.target.value })}
+          />
+        </label>
+        <p>Each word gets a fresh timer. The highest score wins. Speed breaks a tie.</p>
+      </section>
+      <button className="primary" onClick={() => play(multi ? 'Multiplayer' : 'Bot Battle')}>
+        Start battle <ArrowRight size={18} />
+      </button>
+      {!multi && (
+        <button className="plain" onClick={() => go('Multiplayer')}>
+          Play with a friend <ChevronRight size={16} />
+        </button>
+      )}
+    </>
+  )
+  const rankList = (
+    <>
+      <h1>Ranks</h1>
+      <p>
+        Master a word by choosing its meaning, spelling it from memory and spelling it again at least a
+        day later.
+      </p>
+      <div className="list">
+        {ranks.map((r, i) => (
+          <div key={r.name} className="row rank-row">
+            <Badge tier={i} />
+            <div>
+              <b style={{ color: p.light ? r.shadow : r.color }}>{r.name}</b>
+              <span>
+                {r.min.toLocaleString('en-US')}
+                {i < 7 ? '–' + (ranks[i + 1].min - 1).toLocaleString('en-US') : ''} mastered words
+              </span>
+            </div>
+            {i === tier ? (
+              <span className="current">Current</span>
+            ) : i < tier ? (
+              <Check size={17} />
+            ) : (
+              <LockKeyhole size={16} />
+            )}
+          </div>
+        ))}
+      </div>
+      <p>
+        This release includes {words.length} words across {words.length / 10} levels. Silver starts at
+        500.
+      </p>
+      <button className="primary" onClick={() => go('Memory')}>
+        Review words
+      </button>
+    </>
+  )
+  const memory = (
+    <>
+      <h1>Memory</h1>
+      {!practiced.length ? (
+        <section className="panel info">
+          <Brain />
+          <h2>Your first word</h2>
+          <p>
+            Complete a word in Journey to add it here. Review its meaning and spelling to build your
+            rank.
+          </p>
+          <button className="primary" onClick={() => play('Journey')}>
+            Continue playing <ArrowRight size={18} />
+          </button>
+        </section>
+      ) : (
+        <>
+          <section className="panel info">
+            <h2>
+              {due.length
+                ? due.length + ' ready to review'
+                : waiting.length
+                  ? 'Recall scheduled'
+                  : 'All caught up'}
+            </h2>
+            <p>
+              {due.length
+                ? 'Choose the meaning, spell the word, then recall it again after 24 hours.'
+                : waiting.length
+                  ? 'Your next spelling check is due ' +
+                    new Date(Math.min(...waiting.map((w) => p.memory[w.text].due))).toLocaleString() +
+                    '.'
+                  : 'Keep practicing or discover more words in Journey.'}
+            </p>
+            {due.length > 0 && (
+              <button className="primary" onClick={() => openReview(due[0])}>
+                Start review <ArrowRight size={18} />
+              </button>
+            )}
+            <button className="plain" onClick={() => play('Memory')}>
+              Practice missing letters
+            </button>
+          </section>
+          <h2>Your vocabulary</h2>
+          <div className="list">
+            {practiced.map((w) => {
+              const r = p.memory[w.text],
+                isReady = due.includes(w)
+              return (
+                <button
+                  key={w.text}
+                  className="row word-row"
+                  disabled={!isReady}
+                  onClick={() => openReview(w)}
+                >
+                  <div>
+                    <b>{r && isReady ? 'Spelling challenge' : w.text.toLowerCase()}</b>
+                    <span>{w.clue}</span>
+                  </div>
+                  {isReady ? (
+                    <ChevronRight size={18} />
+                  ) : r.stage === 3 ? (
+                    <Check className="good" size={18} />
+                  ) : (
+                    <Clock3 size={18} />
+                  )}
+                </button>
+              )
+            })}
+          </div>
+        </>
+      )}
+    </>
+  )
+  const profile = (
+    <>
+      <div className="profile">
+        <div className="avatar">
+          <UserRound size={36} />
+        </div>
+        <h1>Guest player</h1>
+      </div>
+      {rankCard}
+      <div className="stats">
+        {[
+          [p.seen.length, 'Words practiced'],
+          [level, 'Journey level'],
+          [p.best, 'Speed Run best'],
+          [p.wins + ' / ' + p.matches, 'Bot battles won'],
+        ].map(([n, label]) => (
+          <div key={label} className="panel">
+            <strong>{n}</strong>
+            <span>{label}</span>
+          </div>
+        ))}
+      </div>
+      <button className="row" onClick={() => go('Memory')}>
+        <Brain size={20} />
+        Your vocabulary
+        <ChevronRight size={16} />
+      </button>
+      <p>
+        {temporary
+          ? 'Storage is blocked. Progress lasts for this session.'
+          : 'Progress is saved in this browser on this device.'}
+      </p>
+    </>
+  )
+  const settings = (
+    <>
+      <h1>Settings</h1>
+      <section className="panel info">
+        <h2>Appearance</h2>
+        <div className="themes">
+          {['Dark', 'Light'].map((label, i) => (
+            <button key={label} aria-pressed={p.light === !!i} onClick={() => tweak({ light: !!i })}>
+              {i ? <Sun size={18} /> : <Moon size={18} />}
+              {label}
+            </button>
+          ))}
+        </div>
+      </section>
+      <button className="row" onClick={() => go('Battle')}>
+        <Clock3 size={19} />
+        Time per word<span>{p.seconds}s</span>
+        <ChevronRight size={16} />
+      </button>
+      <button className="primary" onClick={() => go('Home')}>
+        Done
+      </button>
+    </>
+  )
+  function results(r: Summary) {
+    const duel = r.mode === 'Multiplayer',
+      speed = r.mode === 'Speed Run',
+      journey = r.mode === 'Journey'
+    const win = winner(r),
+      op = r.opponent
+    const title = op
+      ? win === 0
+        ? 'Draw'
+        : duel
+          ? win > 0
+            ? 'Player 1 wins'
+            : 'Player 2 wins'
+          : win > 0
+            ? 'Victory!'
+            : op.name + ' wins'
+      : speed
+        ? 'Time’s up!'
+        : journey
+          ? 'Level complete!'
+          : 'Practice complete!'
+    return (
+      <div className="results">
+        {journey ? (
+          <Badge tier={tier} />
+        ) : win > 0 ? (
+          <Trophy size={54} color="#e8b94f" />
+        ) : (
+          <Target size={54} />
+        )}
+        <h1>{title}</h1>
+        <h2>
+          {speed
+            ? r.correct + (r.correct === 1 ? ' word' : ' words')
+            : r.correct + '/' + r.total + ' correct'}
+        </h2>
+        {op ? (
+          <div className="stats">
+            {[
+              [duel ? 'Player 1' : 'You', r.correct, r.time],
+              [op.name, op.correct, op.time],
+            ].map(([name, hits, time]) => (
+              <div className="panel" key={name}>
+                <span>{name}</span>
+                <strong>{+hits * 100} pts</strong>
+                <span>{(+time / 1000).toFixed(2)}s</span>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p>
+            {r.correct * 100} points · {r.errors} incorrect {r.errors === 1 ? 'guess' : 'guesses'}
+          </p>
+        )}
+        <button className="primary" onClick={() => play(r.mode)}>
+          {op ? 'Rematch' : journey && !complete ? 'Next level' : 'Play again'}
+        </button>
+        <button className="plain" onClick={() => go('Home')}>
+          Back to home
+        </button>
+      </div>
+    )
+  }
+  return (
+    <div className="shell">
+      <header>
+        <button className="brand" onClick={() => go('Home')}>
+          WORDAGON.
+        </button>
+        {nav}
+        <button className="gear" aria-label="Settings" onClick={() => go('Settings')}>
+          <Settings size={17} />
+        </button>
+        <button className="account" aria-label="Guest profile" onClick={() => go('Profile')}>
+          <UserRound size={17} />
+        </button>
+      </header>
+      <main
+        key={screen}
+        className={screen === 'Home' ? 'landing' : 'subpage ' + (screen === 'Battle' ? 'battle' : '')}
+      >
+        {screen !== 'Home' &&
+          screen !== 'Results' &&
+          screen !== 'Profile' &&
+          screen !== 'Battle' &&
+          screen !== 'Ranks' && (
+            <button className="back" onClick={() => go('Home')}>
+              <ChevronLeft size={17} />
+              Home
+            </button>
+          )}
+        {screen === 'Home'
+          ? home
+          : screen === 'Battle' || multi
+            ? battle
+            : screen === 'Ranks'
+              ? rankList
+              : screen === 'Settings'
+                ? settings
+                : screen === 'Profile'
+                  ? profile
+                  : screen === 'Memory'
+                    ? memory
+                    : result && results(result)}
+      </main>
+      <footer>{nav}</footer>
+    </div>
+  )
+}
+createRoot(document.getElementById('root')!).render(<App />)
