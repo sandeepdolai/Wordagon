@@ -164,11 +164,12 @@ export function Game({ run, close, finish, record }: GameProps) {
         close()
         return
       }
-      if (duel) return
+      // In a shared desktop match, player two keeps the pointer.
+      if (duel && !window.matchMedia('(min-width: 840px)').matches) return
       if (/^[a-z]$/i.test(e.key)) {
         e.preventDefault()
         enter(0, e.key.toUpperCase())
-      } else if (e.key === 'Enter' && me.correct) {
+      } else if (!duel && e.key === 'Enter' && me.correct) {
         e.preventDefault()
         enter(0, 'Enter')
       } else if (e.key === 'Backspace') {
@@ -226,7 +227,10 @@ export function Game({ run, close, finish, record }: GameProps) {
       >
         {duel ? (
           <div className="duel-head">
-            <b>Player {id + 1}</b>
+            <b>
+              Player {id + 1}
+              <small>{id === 0 ? 'Keyboard' : 'Mouse'}</small>
+            </b>
             <span>{question}/10</span>
             <strong>{p.hits * 100} pts</strong>
           </div>
@@ -234,6 +238,7 @@ export function Game({ run, close, finish, record }: GameProps) {
           <div className="topline">
             <button aria-label="Close game" onClick={close}>
               <X size={16} strokeWidth={2.25} />
+              <kbd aria-hidden="true">Esc</kbd>
             </button>
             <Bar fraction={speed ? left / 60000 : question / deck.length} />
             <span>{speed ? p.hits * 100 + ' pts' : question + '/' + deck.length}</span>
@@ -274,11 +279,14 @@ export function Game({ run, close, finish, record }: GameProps) {
                 className={'round-action ' + (p.correct ? 'primary' : '')}
                 onClick={() => select(p.correct ? 'Enter' : 'Reset')}
               >
-                {p.correct
-                  ? question === deck.length
-                    ? 'View results'
-                    : 'Continue'
-                  : 'Reset challenge'}
+                <span>
+                  {p.correct
+                    ? question === deck.length
+                      ? 'View results'
+                      : 'Continue'
+                    : 'Reset challenge'}
+                </span>
+                <kbd aria-hidden="true">{p.correct ? 'Enter' : <Delete size={15} />}</kbd>
               </button>
             )}
           </>
@@ -331,7 +339,12 @@ export function Review({
   useEffect(() => {
     function key(e: KeyboardEvent) {
       if (e.key === 'Escape') return close()
-      if (!spell || e.repeat || e.ctrlKey || e.metaKey || answer) return
+      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
+      if (answer && e.key === 'Enter') {
+        e.preventDefault()
+        return done(pass)
+      }
+      if (!spell || answer) return
       if (e.key === 'Enter') e.preventDefault()
       type(e.key.length === 1 ? e.key.toUpperCase() : e.key)
     }
@@ -358,7 +371,13 @@ export function Review({
                 <span
                   key={i}
                   className={
-                    answer ? (input[i] === word.text[i] ? 'yes' : 'no') : i === input.length ? 'gap' : ''
+                    answer
+                      ? input[i] === word.text[i]
+                        ? 'yes'
+                        : 'no'
+                      : i === input.length
+                        ? 'gap'
+                        : ''
                   }
                 >
                   {input[i] || ''}

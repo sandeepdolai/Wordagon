@@ -1,0 +1,880 @@
+@media (min-width: 840px) {
+  :root {
+    --space: clamp(16px, 1.55vw, 24px);
+    --pad: clamp(24px, 2.65vw, 42px);
+    --header: clamp(70px, 10svh, 92px);
+    --edge: color-mix(in srgb, var(--text) 6%, transparent);
+  }
+  body {
+    letter-spacing: -0.012em;
+  }
+  .shell {
+    max-width: 1320px;
+    padding: 0 clamp(32px, 5vw, 70px);
+  }
+  header {
+    height: var(--header);
+    border-bottom: 1px solid var(--line);
+    gap: 10px;
+    position: relative;
+  }
+  header nav {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: clamp(4px, 0.7vw, 12px);
+  }
+  header nav button {
+    flex-direction: row;
+    gap: 8px;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 20px;
+    min-height: 40px;
+    padding-inline: clamp(10px, 1.25vw, 20px);
+    border-radius: 40px;
+    color: var(--muted);
+  }
+  header nav button[aria-current] {
+    background: var(--key);
+    color: var(--text);
+  }
+  .brand {
+    font-size: clamp(22px, 2vw, 28px);
+    letter-spacing: -0.04em;
+  }
+  .gear,
+  .account {
+    width: 40px;
+    height: 40px;
+  }
+  .gear svg,
+  .account svg {
+    width: 21px;
+    height: 21px;
+  }
+  footer {
+    display: none;
+  }
+  .landing {
+    padding: clamp(24px, 6svh, 72px) 0 clamp(32px, 9svh, 115px);
+    justify-content: flex-start;
+  }
+  .home {
+    grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+    gap: clamp(28px, 5svh, 54px) var(--space);
+  }
+  .journey,
+  .rank-card,
+  .mode {
+    border-radius: 24px;
+    box-shadow: inset 0 0 0 1px var(--edge);
+  }
+  .journey,
+  .rank-card {
+    padding: var(--pad);
+    min-height: clamp(270px, min(38svh, 27vw), 364px);
+  }
+  .journey {
+    isolation: isolate;
+    overflow: clip;
+    background:
+      radial-gradient(ellipse at 82% 30%, #599cff, transparent 54%),
+      linear-gradient(120deg, #1955de, #266cf5 70%, #1f57db);
+    justify-content: center;
+    align-items: flex-start;
+  }
+  .journey-art {
+    display: block;
+    position: absolute;
+    z-index: -1;
+    height: 100%;
+    width: 53%;
+    right: 0;
+    top: 0;
+    overflow: visible;
+    pointer-events: none;
+  }
+  .keys-art {
+    filter: drop-shadow(0 13px 11px #072c9f66);
+  }
+  .journey i,
+  .journey span svg {
+    display: none;
+  }
+  .journey small,
+  .rank-card small {
+    font-size: 13px;
+    letter-spacing: 0.1em;
+    font-weight: 760;
+  }
+  .journey .level-title {
+    display: block;
+    font-size: clamp(46px, 4.65vw, 68px);
+    font-weight: 820;
+    line-height: 1.1;
+    letter-spacing: -0.035em;
+    margin: 0.12em 0;
+  }
+  .journey span {
+    font-weight: 500;
+    font-size: clamp(15px, 1.35vw, 19px);
+    color: #eef6ff;
+    margin-bottom: 18px;
+  }
+  .journey strong {
+    order: 1;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    color: #1548b3;
+    background: white;
+    font-size: clamp(15px, 1.25vw, 18px);
+    line-height: 1.2;
+    font-weight: 740;
+    letter-spacing: -0.015em;
+    border-radius: 40px;
+    padding: 0.89em 1.4em;
+    margin-top: auto;
+    box-shadow: 0 3px 6px #002ea323;
+  }
+  .journey strong svg {
+    display: block;
+  }
+  .rank-card {
+    background:
+      radial-gradient(
+        ellipse at 89% 24%,
+        color-mix(in srgb, var(--rank) 12%, transparent),
+        transparent 53%
+      ),
+      var(--panel);
+    justify-content: flex-start;
+    container-type: inline-size;
+  }
+  .rank-card .badge {
+    width: 36cqw;
+    height: 36cqw;
+    max-height: 52%;
+    right: 6%;
+    top: 10%;
+    filter: drop-shadow(0 8px 9px #0002);
+  }
+  .rank-card strong {
+    margin: 0.35em 0 0.2em;
+    font-size: clamp(32px, 12cqw, 49px);
+    line-height: 1.1;
+    letter-spacing: -0.04em;
+  }
+  .rank-card span {
+    font-size: clamp(15px, 1.25vw, 18px);
+    line-height: 1.4;
+    font-weight: 520;
+  }
+  .rank-card .track {
+    margin: auto 0 14px;
+    height: 8px;
+    background: color-mix(in srgb, var(--text) 11%, transparent);
+  }
+  .rank-card span:last-child {
+    font-size: clamp(14px, 1.14vw, 17px);
+  }
+  .modes {
+    grid-column: 1/-1;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space);
+  }
+  .modes h2 {
+    display: block;
+    grid-column: 1/-1;
+    font-size: clamp(23px, 2vw, 30px);
+    letter-spacing: -0.03em;
+  }
+  .mode {
+    padding: clamp(19px, 2vw, 30px);
+    justify-content: flex-end;
+    min-height: clamp(158px, min(23svh, 17vw), 218px);
+    border-radius: 21px;
+    gap: 5px;
+  }
+  .mode svg:first-child {
+    width: clamp(28px, 2.65vw, 40px);
+    height: auto;
+    margin-bottom: auto;
+    stroke-width: 1.85;
+  }
+  .mode-arrow {
+    display: block;
+    position: absolute;
+    right: 9%;
+    top: 17%;
+    color: var(--nav);
+  }
+  .mode b {
+    font-size: clamp(19px, 1.75vw, 25px);
+    line-height: 1.2;
+    letter-spacing: -0.03em;
+  }
+  .mode span {
+    font-size: clamp(14px, 1.2vw, 17px);
+    font-weight: 500;
+    line-height: 1.4;
+  }
+}
+
+/* Use the same two columns for selection and controls on wide windows. */
+@media (min-width: 840px) {
+  .subpage {
+    padding: clamp(24px, 5svh, 64px) 0 36px;
+    gap: 20px;
+    max-width: 590px;
+  }
+  .subpage h1 {
+    font-size: clamp(32px, 3.1vw, 44px);
+    letter-spacing: -0.035em;
+  }
+  .subpage p {
+    font-size: 16px;
+    line-height: 1.55;
+    font-weight: 460;
+  }
+  .subpage .info,
+  .time-options {
+    padding: var(--space);
+  }
+  .subpage .row {
+    padding-inline: 20px;
+  }
+  .row span,
+  .stats span {
+    font-weight: 520;
+  }
+  .battle-page,
+  .multiplayer-page,
+  .profile-page,
+  .ranks-page,
+  .memory-page:has(.list) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px var(--space);
+    align-content: start;
+    max-width: 1020px;
+  }
+  .subpage > h1,
+  .subpage > .back,
+  .ranks-page > *,
+  .profile {
+    grid-column: 1/-1;
+  }
+  .battle-page h1,
+  .multiplayer-page h1,
+  .profile {
+    margin-bottom: 8px;
+  }
+  .opponents,
+  .multiplayer-page .info {
+    grid-column: 1;
+    grid-row: span 2;
+  }
+  .opponents {
+    gap: 14px;
+  }
+  .opponents .row {
+    flex: 1;
+    padding-block: 17px;
+    gap: 18px;
+  }
+  .opponents .avatar {
+    width: 50px;
+    height: 50px;
+  }
+  .opponents b,
+  .time-options > div:first-child {
+    font-size: 19px;
+  }
+  .opponents [aria-pressed='true'] {
+    background: color-mix(in srgb, var(--blue) 10%, var(--panel));
+  }
+  .time-options {
+    gap: 18px;
+    justify-content: space-between;
+  }
+  .time-options p,
+  .time-options label {
+    font-size: 15px;
+    font-weight: 500;
+  }
+  .time-options input {
+    width: 62%;
+    cursor: pointer;
+  }
+  .battle-page .plain {
+    grid-column: 2;
+  }
+  .multiplayer-page .info {
+    justify-content: center;
+    gap: 19px;
+  }
+  .multiplayer-page .info > svg {
+    width: 44px;
+    height: 44px;
+  }
+  .profile {
+    flex-direction: row;
+    gap: 18px;
+  }
+  .profile h1 {
+    font-size: 32px;
+  }
+  .profile-page .stats {
+    gap: 14px;
+  }
+  .profile-page .stats div {
+    justify-content: center;
+    padding: var(--space);
+    gap: 10px;
+  }
+  .profile-page .stats strong {
+    font-size: 32px;
+  }
+  .profile-page .stats span {
+    font-size: 16px;
+  }
+  .profile-page .row {
+    grid-column: 2;
+    grid-row: 3;
+  }
+  .profile-page p {
+    align-self: center;
+    font-size: 14px;
+  }
+  .ranks-page .list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px var(--space);
+    margin: 8px 0;
+  }
+  .ranks-page .rank-row {
+    gap: 18px;
+  }
+  .rank-row:has(.current) {
+    box-shadow: inset 0 0 0 1.5px var(--accent);
+  }
+  .ranks-page .current {
+    font-size: 14px;
+  }
+  .ranks-page p:last-of-type {
+    grid-column: 1;
+    align-self: center;
+    font-size: 14px;
+  }
+  .ranks-page .primary {
+    grid-column: 2;
+    align-self: center;
+  }
+  .memory-page:has(.list) {
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+    align-items: start;
+  }
+  .memory-page:has(.list) .info {
+    grid-row: span 2;
+    position: sticky;
+    top: 24px;
+    gap: 20px;
+  }
+  .memory-page .list {
+    grid-column: 2;
+  }
+  .memory-page .word-row {
+    padding-block: 15px;
+  }
+  .results {
+    width: 100%;
+  }
+  .results .badge {
+    width: 120px;
+  }
+  .results .primary,
+  .results .plain {
+    max-width: 380px;
+  }
+}
+@media (min-width: 840px) and (max-height: 705px) {
+  :root {
+    --space: 16px;
+    --pad: 24px;
+    --header: 64px;
+  }
+  .landing,
+  .subpage {
+    padding-block: 20px;
+  }
+  .home {
+    row-gap: 22px;
+  }
+  .journey,
+  .rank-card {
+    min-height: 235px;
+  }
+  .journey .level-title {
+    font-size: 48px;
+  }
+  .journey strong {
+    font-size: 15px;
+  }
+  .mode {
+    min-height: 139px;
+    padding: 19px 22px;
+  }
+  .mode svg:first-child {
+    width: 30px;
+  }
+  .modes h2,
+  .mode b {
+    font-size: 21px;
+  }
+  .subpage {
+    row-gap: 12px;
+  }
+  .subpage h1 {
+    font-size: 32px;
+  }
+  .ranks-page .rank-row {
+    padding-block: 6px;
+  }
+  .ranks-page .list {
+    row-gap: 8px;
+    margin: 0;
+  }
+  .ranks-page p {
+    font-size: 14px;
+  }
+  .time-options {
+    gap: 12px;
+  }
+}
+
+/* Leave room for physical keyboard shortcuts without moving the letter grid. */
+.game kbd {
+  display: none;
+}
+@media (min-width: 840px) {
+  .game:not(.duel) .board {
+    max-width: clamp(620px, 51vw, 776px);
+    gap: clamp(14px, 2.65svh, 28px);
+  }
+  .game:not(.duel) .topline {
+    gap: 18px;
+    font-size: 16px;
+  }
+  .topline button {
+    gap: 6px;
+    padding: 6px 9px;
+    margin: 0;
+    color: var(--muted);
+    border-radius: 8px;
+  }
+  .topline button:after {
+    inset: -5px 0;
+  }
+  .game kbd {
+    display: inline-block;
+    font:
+      550 13px/20px Roboto,
+      system-ui,
+      sans-serif;
+    color: inherit;
+  }
+  .round-action kbd {
+    min-height: 22px;
+    display: inline-grid;
+    place-items: center;
+    border: 1px solid color-mix(in srgb, currentColor 32%, transparent);
+    padding: 0 5px;
+    border-radius: 5px;
+    min-width: 28px;
+  }
+  .game:not(.duel) .clue {
+    min-height: clamp(80px, 12svh, 124px);
+    gap: 12px;
+  }
+  .clue small {
+    letter-spacing: 0.095em;
+    font-size: 13px;
+  }
+  .game:not(.duel) .clue p,
+  .review .clue h2 {
+    color: var(--text);
+    font-size: clamp(22px, 1.9vw, 28px);
+    font-weight: 600;
+    line-height: 1.26;
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+  }
+  .game:not(.duel) .letters {
+    gap: 1.25cqw;
+  }
+  .game:not(.duel) .letters span {
+    max-width: 11.5cqw;
+    height: clamp(62px, 9.5svh, 86px);
+    font-size: clamp(28px, 5cqw, 39px);
+    border-radius: 14px;
+  }
+  .game:not(.duel) .feedback {
+    font-size: 17px;
+    height: clamp(30px, 5svh, 48px);
+  }
+  .game:not(.duel) .keyboard {
+    gap: 1.25cqw;
+  }
+  .game:not(.duel) .keyboard > div {
+    gap: 1.12cqw;
+  }
+  .game:not(.duel) .keyboard button {
+    max-width: 8.99cqw;
+    height: clamp(46px, 7svh, 65px);
+    border-radius: 10px;
+    font-size: clamp(18px, 3cqw, 22px);
+    font-weight: 680;
+    box-shadow: inset 0 -2px 0 #0002;
+  }
+  .round-action,
+  .review .primary {
+    align-self: center;
+    max-width: 340px;
+    min-height: 48px;
+    gap: 16px;
+  }
+  .review .list {
+    gap: 14px;
+  }
+  .review .row {
+    padding: 20px 24px;
+    font-size: 18px;
+  }
+  .versus {
+    padding: 15px 24px;
+  }
+  .versus > div {
+    flex-direction: row;
+    gap: 14px;
+    font-size: 16px;
+    justify-content: flex-start;
+  }
+  .versus > div:last-child {
+    flex-direction: row-reverse;
+  }
+  .versus b {
+    font-size: 22px;
+  }
+  .timer {
+    gap: 12px;
+  }
+  .timer .track {
+    max-width: 200px;
+  }
+  .duel .board {
+    max-width: min(43vw, 600px);
+    gap: clamp(14px, 2.6svh, 26px);
+  }
+  .duel-head {
+    padding: 18px;
+    border-radius: 16px;
+    font-size: 17px;
+    background: var(--panel);
+  }
+  .duel .timer {
+    height: 74px;
+    font-size: 16px;
+  }
+  .duel-head strong {
+    color: var(--accent);
+  }
+  .duel .board:first-child .duel-head strong {
+    color: var(--negative);
+  }
+  .duel .clue p {
+    color: var(--text);
+    font-size: clamp(17px, 1.5vw, 21px);
+  }
+  .duel .feedback {
+    font-size: 16px;
+  }
+  .duel .letters span {
+    height: clamp(46px, 7.8svh, 70px);
+    font-size: 4.8cqw;
+  }
+  .duel .keyboard button {
+    max-width: calc((100cqw - 54px) / 10);
+    height: clamp(40px, 6.6svh, 56px);
+  }
+}
+@media (min-width: 840px) and (max-height: 670px) {
+  .game:not(.duel) .board {
+    gap: 12px;
+  }
+  .game:not(.duel) .clue {
+    gap: 6px;
+    min-height: 64px;
+    padding: 0;
+  }
+  .game:not(.duel) .keyboard button {
+    height: 43px;
+  }
+  .game:not(.duel) .keyboard {
+    gap: 6px;
+  }
+  .game:not(.duel) .letters span {
+    height: 56px;
+    font-size: 29px;
+  }
+  .versus {
+    padding-block: 8px;
+  }
+  .duel .board {
+    gap: 12px;
+  }
+}
+@media (min-width: 840px) and (hover: hover) {
+  header nav button:hover,
+  .gear:hover,
+  .topline button:hover {
+    background: var(--panel);
+    color: var(--text);
+  }
+  .mode:hover:enabled,
+  .journey:hover:enabled,
+  .rank-card:hover:enabled {
+    filter: brightness(1.065);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 16%, transparent);
+  }
+  .mode:hover .mode-arrow {
+    color: var(--text);
+  }
+  .keyboard button:not(.no, .yes):hover {
+    background: color-mix(in srgb, var(--text) 12%, var(--key));
+  }
+  .light .keyboard button:hover {
+    filter: none;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .home button:hover:not(:active) {
+      transform: translateY(-3px);
+    }
+    .home button:active {
+      transform: scale(0.99);
+    }
+    .mode-arrow,
+    .journey strong svg,
+    .keys-art {
+      transition: transform 0.22s ease;
+    }
+    .journey:hover strong svg,
+    .mode:hover .mode-arrow {
+      transform: translateX(3px);
+    }
+    .journey:hover .keys-art {
+      transform: translateY(-5px);
+    }
+  }
+}
+
+.duel-head small,
+.desktop-help {
+  display: none;
+}
+@media (min-width: 840px) {
+  .touch-help {
+    display: none;
+  }
+  .desktop-help {
+    display: block;
+  }
+  .duel-head b {
+    display: flex;
+    flex-direction: column;
+    align-items: start;
+    gap: 4px;
+  }
+  .duel-head small {
+    display: block;
+    font-weight: 500;
+    line-height: 16px;
+  }
+  .time-options p {
+    text-wrap: pretty;
+  }
+}
+@media (min-width: 840px) and (max-height: 570px) {
+  .landing {
+    padding-block: 14px;
+  }
+  .home {
+    row-gap: 16px;
+  }
+  .journey,
+  .rank-card {
+    min-height: 218px;
+    padding: 20px 24px;
+  }
+  .mode {
+    min-height: 128px;
+    padding-block: 16px;
+  }
+}
+
+/* Dock the keyboard beside the clue in shallow windows and on rotated phones. */
+@media (min-width: 640px) and (max-height: 525px) {
+  .game {
+    padding: 10px 16px;
+  }
+  .game:not(.duel) .board {
+    max-width: 1080px;
+    display: grid;
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+    grid-template-rows: auto auto auto auto auto auto;
+    align-items: center;
+    gap: 6px 3vw;
+  }
+  .board .topline {
+    grid-column: 1/-1;
+  }
+  .game:not(.duel) .versus {
+    grid-column: 1/-1;
+    padding: 6px 12px;
+  }
+  .versus > div {
+    flex-direction: row;
+    gap: 7px;
+  }
+  .versus > div:last-child {
+    flex-direction: row-reverse;
+  }
+  .versus b {
+    font-size: 18px;
+    line-height: 22px;
+  }
+  .game:not(.duel) .clue,
+  .board .timer,
+  .board .letters,
+  .board .feedback {
+    grid-column: 1;
+  }
+  .game:not(.duel) .clue {
+    gap: 4px;
+    padding: 0;
+    min-height: 64px;
+  }
+  .game:not(.duel) .clue p {
+    font-size: clamp(16px, 2vw, 21px);
+    line-height: 1.2;
+  }
+  .game:not(.duel) .letters {
+    gap: 4px;
+  }
+  .game:not(.duel) .letters span {
+    border-radius: 8px;
+    height: clamp(38px, 12svh, 56px);
+    max-width: 56px;
+    font-size: clamp(16px, 2.5vw, 24px);
+  }
+  .game:not(.duel) .feedback {
+    height: 28px;
+    font-size: 15px;
+  }
+  .game:not(.duel) .keyboard,
+  .review .list {
+    grid-column: 2;
+    grid-row: 3/6;
+    gap: 6px;
+  }
+  .game:not(.duel) .timed .keyboard {
+    grid-row-end: 7;
+  }
+  .board:not(.timed) .clue {
+    grid-row: 3;
+  }
+  .board:not(.timed) .letters {
+    grid-row: 4;
+  }
+  .board:not(.timed) .feedback {
+    grid-row: 5;
+  }
+  .game:not(.duel) .keyboard > div {
+    gap: 4px;
+  }
+  .game:not(.duel) .keyboard button {
+    max-width: calc((53.5cqw - 36px) / 10);
+    height: clamp(36px, 12svh, 52px);
+    font-size: 16px;
+  }
+  .game:not(.duel) .round-action,
+  .review .primary {
+    min-height: 36px;
+    grid-column: 2;
+    grid-row: 6;
+    justify-self: center;
+    padding: 6px;
+    font-size: 14px;
+  }
+  .review .list {
+    grid-row: 2/6;
+  }
+  .review .row {
+    min-height: 40px;
+    font-size: 14px;
+    padding: 6px 12px;
+  }
+  .board .wait {
+    grid-column: 1/-1;
+  }
+  .duel {
+    flex-direction: row;
+    justify-content: center;
+    gap: 48px;
+  }
+  .duel .board:first-child {
+    transform: none;
+    order: 1;
+  }
+  .duel .board {
+    max-width: min(43vw, 550px);
+    gap: 6px;
+  }
+  .duel .duel-head {
+    padding: 7px;
+    font-size: 14px;
+  }
+  .duel .timer {
+    height: 32px;
+  }
+  .duel-head small {
+    display: none;
+  }
+  .duel .clue {
+    min-height: 40px;
+  }
+  .duel .clue p {
+    font-size: 15px;
+    line-height: 18px;
+  }
+  .duel .letters {
+    gap: 3px;
+  }
+  .duel .letters span {
+    height: 38px;
+    font-size: 18px;
+  }
+  .duel .keyboard {
+    gap: 4px;
+  }
+  .duel .keyboard > div {
+    gap: 3px;
+  }
+  .duel .keyboard button {
+    max-width: calc((100cqw - 27px) / 10);
+    height: clamp(31px, 10svh, 46px);
+    font-size: 15px;
+  }
+}

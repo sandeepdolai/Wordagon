@@ -412,105 +412,19 @@ nav button[aria-current] svg {
     font-size: 22px;
   }
 }
-@media (min-width: 840px) {
-  .shell {
-    max-width: 1088px;
-    padding: 0 44px;
-  }
-  header {
-    height: 94px;
-    border-bottom: 1px solid var(--line);
-    position: relative;
-  }
-  header nav {
-    position: absolute;
-    left: 50%;
-    transform: translateX(-50%);
-    display: flex;
-    gap: 28px;
-  }
-  header nav button {
-    flex-direction: row;
-    gap: 7px;
-    font-size: 15px;
-    min-width: 65px;
-  }
-  .brand {
-    font-size: 25px;
-  }
-  .gear,
-  .account {
-    width: 40px;
-    height: 40px;
-  }
-  .gear svg,
-  .account svg {
-    width: 20px;
-    height: 20px;
-  }
-  footer {
-    display: none;
-  }
-  .landing {
-    padding: 54px 0 max(90px, 13vh);
-  }
-  .home {
-    grid-template-columns: 1.06fr 1fr;
-    gap: 20px;
-  }
+.journey-art,
+.journey strong svg,
+.level-title,
+.modes h2,
+.mode-arrow {
+  display: none;
+}
+.journey i {
+  font-style: normal;
+}
+@media (max-width: 839px) {
   .home .rank-card {
-    min-height: 236px;
-    padding: 26px;
-  }
-  .home .rank-card .badge {
-    height: 112px;
-    width: 112px;
-    right: 22px;
-    top: 30px;
-  }
-  .home .rank-card strong {
-    font-size: 40px;
-    line-height: 48px;
-  }
-  .home .rank-card span {
-    font-size: 16px;
-  }
-  .journey {
-    grid-row: 2;
-    min-height: 184px;
-    padding: 26px;
-  }
-  .journey strong {
-    font-size: 34px;
-    line-height: 40px;
-  }
-  .journey svg {
-    height: 22px;
-    width: 22px;
-  }
-  .modes {
-    grid-column: 2;
-    grid-row: 1/3;
-    gap: 16px;
-  }
-  .mode {
-    padding: 26px 22px;
-    justify-content: flex-end;
-    border-radius: 20px;
-    gap: 7px;
-  }
-  .mode svg {
-    width: 33px;
-    height: 33px;
-    margin-bottom: auto;
-    stroke-width: 1.9;
-  }
-  .mode b {
-    font-size: 22px;
-    line-height: 28px;
-  }
-  .mode span {
-    font-size: 16px;
+    grid-row: 1;
   }
 }
 .subpage {
@@ -1193,17 +1107,17 @@ h2 {
   }
 }
 @media (max-width: 839px) {
-  .subpage.battle {
+  .subpage.battle-page {
     gap: 12px;
   }
-  .battle .row {
+  .battle-page .row {
     padding-block: 11px;
   }
-  .battle .time-options {
+  .battle-page .time-options {
     gap: 11px;
     padding: 16px;
   }
-  .battle .plain {
+  .battle-page .plain {
     padding: 0;
     min-height: 36px;
   }

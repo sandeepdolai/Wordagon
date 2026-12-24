@@ -24,10 +24,22 @@ import {
 } from 'lucide-react'
 import { Badge } from './Badge'
 import { Game, Review } from './Game'
-import { words, ranks, bots, shuffled, type Word, type Mode, type Run, type Summary } from './content'
+import {
+  words,
+  ranks,
+  bots,
+  shuffled,
+  type Word,
+  type Mode,
+  type Run,
+  type Summary,
+} from './content'
+import { JourneyArt } from './JourneyArt'
 import './style.css'
+import './desktop.css'
 
-type Screen = 'Home' | 'Battle' | 'Ranks' | 'Profile' | 'Settings' | 'Multiplayer' | 'Memory' | 'Results'
+type Screen =
+  'Home' | 'Battle' | 'Ranks' | 'Profile' | 'Settings' | 'Multiplayer' | 'Memory' | 'Results'
 type Recall = { due: number; stage: number }
 type Profile = {
   progress: number
@@ -58,7 +70,8 @@ function load(): Profile {
   try {
     const data = JSON.parse(localStorage.getItem(storage) || 'null')
     const history = data?.seen ?? JSON.parse(localStorage.getItem('wordagon-practice') || '[]')
-    if (Array.isArray(history)) p.seen = words.filter((w) => history.includes(w.text)).map((w) => w.text)
+    if (Array.isArray(history))
+      p.seen = words.filter((w) => history.includes(w.text)).map((w) => w.text)
     if (data) {
       p.light = data.light === true
       for (const field of ['best', 'matches', 'wins', 'progress', 'seconds', 'opponent'] as const)
@@ -68,7 +81,8 @@ function load(): Profile {
       if (!bots[p.opponent]) p.opponent = 1
       for (const text of p.seen) {
         const item = data.memory?.[text]
-        if (item && [1, 2, 3].includes(item.stage) && Number.isFinite(item.due)) p.memory[text] = item
+        if (item && [1, 2, 3].includes(item.stage) && Number.isFinite(item.due))
+          p.memory[text] = item
       }
     }
   } catch {}
@@ -235,7 +249,9 @@ function App() {
       </span>
       <div className="track">
         <div
-          style={{ width: (next ? (100 * (mastered - rank.min)) / (next.min - rank.min) : 100) + '%' }}
+          style={{
+            width: (next ? (100 * (mastered - rank.min)) / (next.min - rank.min) : 100) + '%',
+          }}
         />
       </div>
       <span>
@@ -250,10 +266,16 @@ function App() {
   const complete = p.progress === words.length
   const home = (
     <div className="home">
-      {rankCard}
       <button className="journey" onClick={() => play('Journey')}>
-        <small>JOURNEY · LEVEL {level}</small>
-        <strong>{complete ? 'Play again' : 'Continue playing'}</strong>
+        <JourneyArt />
+        <small>
+          JOURNEY<i> · LEVEL {level}</i>
+        </small>
+        <b className="level-title">Level {level}</b>
+        <strong>
+          {complete ? 'Play again' : 'Continue playing'}
+          <ArrowRight size={18} />
+        </strong>
         <span>
           {complete
             ? 'Replay your journey.'
@@ -263,7 +285,9 @@ function App() {
           <ArrowRight size={17} />
         </span>
       </button>
-      <div className="modes">
+      {rankCard}
+      <section className="modes">
+        <h2>Game modes</h2>
         {modes.map(([name, label, Icon]) => (
           <button
             className="panel mode"
@@ -274,11 +298,12 @@ function App() {
             }}
           >
             <Icon size={24} />
+            <ChevronRight className="mode-arrow" size={18} />
             <b>{name}</b>
             <span>{label}</span>
           </button>
         ))}
-      </div>
+      </section>
     </div>
   )
   const multi = screen === 'Multiplayer'
@@ -289,9 +314,13 @@ function App() {
         <section className="panel info">
           <UsersRound />
           <h2>Two players, one screen</h2>
-          <p>
-            Sit across from each other on a phone or side by side on a larger screen. Tap your own
+          <p className="touch-help">
+            Sit across from each other in portrait or side by side in landscape. Tap your own
             keyboard to race through the same ten words.
+          </p>
+          <p className="desktop-help">
+            Player 1 types on the keyboard. Player 2 clicks the letters on the right. Both players
+            can also tap their own letters.
           </p>
           <p>Online matches aren’t available yet.</p>
         </section>
@@ -361,8 +390,8 @@ function App() {
     <>
       <h1>Ranks</h1>
       <p>
-        Master a word by choosing its meaning, spelling it from memory and spelling it again at least a
-        day later.
+        Master a word by choosing its meaning, spelling it from memory and spelling it again at
+        least a day later.
       </p>
       <div className="list">
         {ranks.map((r, i) => (
@@ -386,8 +415,8 @@ function App() {
         ))}
       </div>
       <p>
-        This release includes {words.length} words across {words.length / 10} levels. Silver starts at
-        500.
+        This release includes {words.length} words across {words.length / 10} levels. Silver starts
+        at 500.
       </p>
       <button className="primary" onClick={() => go('Memory')}>
         Review words
@@ -424,7 +453,9 @@ function App() {
                 ? 'Choose the meaning, spell the word, then recall it again after 24 hours.'
                 : waiting.length
                   ? 'Your next spelling check is due ' +
-                    new Date(Math.min(...waiting.map((w) => p.memory[w.text].due))).toLocaleString() +
+                    new Date(
+                      Math.min(...waiting.map((w) => p.memory[w.text].due)),
+                    ).toLocaleString() +
                     '.'
                   : 'Keep practicing or discover more words in Journey.'}
             </p>
@@ -509,7 +540,11 @@ function App() {
         <h2>Appearance</h2>
         <div className="themes">
           {['Dark', 'Light'].map((label, i) => (
-            <button key={label} aria-pressed={p.light === !!i} onClick={() => tweak({ light: !!i })}>
+            <button
+              key={label}
+              aria-pressed={p.light === !!i}
+              onClick={() => tweak({ light: !!i })}
+            >
               {i ? <Sun size={18} /> : <Moon size={18} />}
               {label}
             </button>
@@ -605,7 +640,7 @@ function App() {
       </header>
       <main
         key={screen}
-        className={screen === 'Home' ? 'landing' : 'subpage ' + (screen === 'Battle' ? 'battle' : '')}
+        className={screen === 'Home' ? 'landing' : 'subpage ' + screen.toLowerCase() + '-page'}
       >
         {screen !== 'Home' &&
           screen !== 'Results' &&
