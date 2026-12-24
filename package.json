@@ -4,9 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "preview": "vite preview"
+    "dev": "vite src",
+    "build": "vite build src --base=./ --outDir ../dist --emptyOutDir && node build-pages.mjs",
+    "preview": "vite preview src --outDir ../dist"
   },
   "dependencies": {
     "react": "^19.0.0",
