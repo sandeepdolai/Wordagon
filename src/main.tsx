@@ -52,6 +52,7 @@ type Profile = {
   seconds: number
   opponent: number
 }
+// Preserve progress from before the rename.
 const storage = 'wordagon-v2'
 const pageSize = 10
 const day = 86400000
@@ -629,7 +630,7 @@ function App() {
     <div className="shell">
       <header>
         <button className="brand" onClick={() => go('Home')}>
-          WORDAGON.
+          RikoWord
         </button>
         {nav}
         <button className="gear" aria-label="Settings" onClick={() => go('Settings')}>
