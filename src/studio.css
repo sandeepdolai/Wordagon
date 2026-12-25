@@ -240,7 +240,7 @@ html:has(dialog[open]) {
 .lessonClue,
 .mystery span,
 .sample > span,
-.example > span {
+.example span {
   font-family: Georgia, 'Times New Roman', serif;
   font-weight: 400;
   text-wrap: balance;
@@ -358,6 +358,8 @@ html:has(dialog[open]) {
 }
 .mystery .orb,
 .spoken .orb,
+.example .orb,
+.detailExample .orb,
 .paper .orb {
   background: var(--key);
   margin-top: 10px;
@@ -399,7 +401,9 @@ html:has(dialog[open]) {
   letter-spacing: -0.04em;
   overflow-wrap: anywhere;
 }
-.spoken .orb {
+.spoken .orb,
+.example .orb,
+.detailExample .orb {
   margin: 0;
 }
 .reveal p {
@@ -409,14 +413,27 @@ html:has(dialog[open]) {
 }
 .example {
   display: flex;
-  flex-direction: column;
+  align-items: center;
+  text-align: left;
   border-radius: 18px;
   margin: 14px 0;
-  padding: 16px;
+  padding: 14px 14px 14px 18px;
   background: var(--panel);
   font-size: calc(21px * var(--scale));
   line-height: 1.3;
-  gap: 6px;
+  gap: 12px;
+}
+.example > div,
+.detailExample > div {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.example span,
+.detailExample span {
+  overflow-wrap: anywhere;
 }
 .example small,
 .detail small {
@@ -922,6 +939,11 @@ dialog::backdrop {
   gap: 8px;
   padding: 4px 0 18px;
 }
+.detailExample {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
 .chartPage {
   width: min(100%, 570px);
   margin: auto;
@@ -1046,7 +1068,7 @@ dialog::backdrop {
   .example {
     margin: 10px 0;
     font-size: calc(18px * var(--scale));
-    padding: 12px;
+    padding: 12px 12px 12px 16px;
   }
   .spoken strong {
     font-size: calc(28px * var(--scale));
@@ -1101,7 +1123,7 @@ dialog::backdrop {
     height: 64px;
   }
   .example {
-    padding: 8px;
+    padding: 8px 10px 8px 14px;
     margin: 7px 0;
   }
 }

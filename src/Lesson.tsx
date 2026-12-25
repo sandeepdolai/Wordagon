@@ -347,8 +347,18 @@ export function Lesson({
             <span className="reading">{reading}</span>
             <p>{meaning}</p>
             <div className="example">
-              <span lang={pack.id}>{example}</span>
-              {pack.id !== 'en' && <small>{translation}</small>}
+              <div>
+                <span lang={pack.id}>{example}</span>
+                {pack.id !== 'en' && <small>{translation}</small>}
+              </div>
+              <button
+                type="button"
+                aria-label="Play example pronunciation"
+                className="orb"
+                onClick={() => speak(example)}
+              >
+                <Volume2 size={21} />
+              </button>
             </div>
             <button ref={next} disabled={moving} className="ink" onClick={() => advance(-1)}>
               {forced?.length === 1

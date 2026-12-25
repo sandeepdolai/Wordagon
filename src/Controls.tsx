@@ -466,8 +466,20 @@ export function Library({
               {active === i && (
                 <div className="detail">
                   <p>{concepts[i][1]}</p>
-                  <span lang={pack.id}>{example}</span>
-                  {pack.id !== 'en' && <small>{concepts[i][2]}</small>}
+                  <div className="detailExample">
+                    <div>
+                      <span lang={pack.id}>{example}</span>
+                      {pack.id !== 'en' && <small>{concepts[i][2]}</small>}
+                    </div>
+                    <button
+                      type="button"
+                      className="orb"
+                      aria-label={'Hear example: ' + example}
+                      onClick={() => speak(example)}
+                    >
+                      <Volume2 size={19} />
+                    </button>
+                  </div>
                   <button className="ink" onClick={() => practice(i)}>
                     Practice <ArrowRight size={17} />
                   </button>
