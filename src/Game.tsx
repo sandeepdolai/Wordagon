@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { X, Check, Delete, Clock3 } from 'lucide-react'
+import { firstGuess } from './league'
 import { bots, shuffled, words, type Run, type Summary, type Word } from './content'
 
 const keys = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM']
@@ -150,6 +151,7 @@ export function Game({ run, close, finish, record }: GameProps) {
       return
     }
     if (!/^[A-Z]$/.test(key)) return
+    if (!duel) firstGuess(w, key)
     const correct = key === w.text[w.gap]
     if (correct && id === 0) record(w, p.pos + 1)
     const last = correct && p.pos === total - 1

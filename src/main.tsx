@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   House,
+  ChartNoAxesColumn,
   Swords,
   UserRound,
   Trophy,
@@ -37,9 +38,18 @@ import {
 import { JourneyArt } from './JourneyArt'
 import './style.css'
 import './desktop.css'
+import { Leaders } from './Leaders'
 
 type Screen =
-  'Home' | 'Battle' | 'Ranks' | 'Profile' | 'Settings' | 'Multiplayer' | 'Memory' | 'Results'
+  | 'Home'
+  | 'Leaders'
+  | 'Battle'
+  | 'Ranks'
+  | 'Profile'
+  | 'Settings'
+  | 'Multiplayer'
+  | 'Memory'
+  | 'Results'
 type Recall = { due: number; stage: number }
 type Profile = {
   progress: number
@@ -108,6 +118,7 @@ function Robot() {
 const links = [
   ['Home', House],
   ['Battle', Swords],
+  ['Leaders', ChartNoAxesColumn],
   ['Ranks', Trophy],
   ['Profile', UserRound],
 ] as const
@@ -124,7 +135,14 @@ function winner(r: Summary) {
 }
 function App() {
   const [p, update] = useState(load)
-  const [screen, go] = useState<Screen>('Home')
+  const [screen, go] = useState<Screen>(() =>
+    location.hash === '#leaderboard' ? 'Leaders' : 'Home',
+  )
+  useEffect(() => {
+    const target = screen === 'Leaders' ? '#leaderboard' : ''
+    if (location.hash !== target && (!location.hash || location.hash === '#leaderboard'))
+      history.replaceState(null, '', location.pathname + location.search + target)
+  }, [screen])
   const [game, start] = useState<Run | null>(null)
   const [result, setResult] = useState<Summary | null>(null)
   const [review, openReview] = useState<Word | null>(null)
@@ -230,6 +248,7 @@ function App() {
       {links.map(([label, Icon]) => (
         <button
           key={label}
+          aria-label={label === 'Leaders' ? 'Leaderboard' : undefined}
           aria-current={active === label ? 'page' : undefined}
           onClick={() => go(label)}
         >
@@ -620,6 +639,11 @@ function App() {
         <button className="primary" onClick={() => play(r.mode)}>
           {op ? 'Rematch' : journey && !complete ? 'Next level' : 'Play again'}
         </button>
+        {!duel && (
+          <button className="plain" onClick={() => go('Leaders')}>
+            <ChartNoAxesColumn size={18} /> Weekly leaderboard
+          </button>
+        )}
         <button className="plain" onClick={() => go('Home')}>
           Back to home
         </button>
@@ -646,6 +670,7 @@ function App() {
       >
         {screen !== 'Home' &&
           screen !== 'Results' &&
+          screen !== 'Leaders' &&
           screen !== 'Profile' &&
           screen !== 'Battle' &&
           screen !== 'Ranks' && (
@@ -654,19 +679,23 @@ function App() {
               Home
             </button>
           )}
-        {screen === 'Home'
-          ? home
-          : screen === 'Battle' || multi
-            ? battle
-            : screen === 'Ranks'
-              ? rankList
-              : screen === 'Settings'
-                ? settings
-                : screen === 'Profile'
-                  ? profile
-                  : screen === 'Memory'
-                    ? memory
-                    : result && results(result)}
+        {screen === 'Home' ? (
+          home
+        ) : screen === 'Leaders' ? (
+          <Leaders play={() => play('Journey')} />
+        ) : screen === 'Battle' || multi ? (
+          battle
+        ) : screen === 'Ranks' ? (
+          rankList
+        ) : screen === 'Settings' ? (
+          settings
+        ) : screen === 'Profile' ? (
+          profile
+        ) : screen === 'Memory' ? (
+          memory
+        ) : (
+          result && results(result)
+        )}
       </main>
       <footer>{nav}</footer>
     </div>
