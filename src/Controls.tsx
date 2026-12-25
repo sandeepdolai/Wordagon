@@ -162,6 +162,10 @@ export function Reader({
 export function Dial({ study, done }: { study: Study; done: () => void }) {
   const { pack, patch } = study
   const [pos, set] = useState(() => packs.indexOf(pack))
+  const position = useRef(pos)
+  const [target, aim] = useState(pos)
+  const frame = useRef(0)
+  useEffect(() => () => cancelAnimationFrame(frame.current), [])
   const anchor = useRef<{
     pos: number
     y: number
@@ -174,7 +178,41 @@ export function Dial({ study, done }: { study: Study; done: () => void }) {
   const moved = useRef(false)
   const size = packs.length
   const wrap = (v: number) => ((v % size) + size) % size
-  const index = wrap(Math.round(pos))
+  const index = wrap(target)
+  function paint(value: number) {
+    position.current = value
+    set(value)
+  }
+  // All options follow a single angular position. A second tap starts at the
+  // displayed angle, even when the previous turn has not finished.
+  function turn(to: number) {
+    cancelAnimationFrame(frame.current)
+    aim(to)
+    const from = position.current
+    const delta = to - from
+    if (Math.abs(delta) < 0.001 || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      paint(to)
+      return
+    }
+    let previous = performance.now()
+    let elapsed = 0
+    const duration = 360 + Math.min(3, Math.abs(delta)) * 48
+    function tick(now: number) {
+      // A delayed frame should not skip the visible part of the turn.
+      elapsed += Math.min(34, Math.max(0, now - previous))
+      previous = now
+      const t = elapsed / duration
+      if (t >= 1) {
+        paint(to)
+        return
+      }
+      // Damped response with zero initial velocity and a small settling motion.
+      const remaining = Math.exp(-7.6 * t) * (Math.cos(5.3 * t) + (7.6 / 5.3) * Math.sin(5.3 * t))
+      paint(to - delta * remaining)
+      frame.current = requestAnimationFrame(tick)
+    }
+    frame.current = requestAnimationFrame(tick)
+  }
   const select = () => {
     patch({ lang: packs[index].id })
     done()
@@ -189,7 +227,7 @@ export function Dial({ study, done }: { study: Study; done: () => void }) {
         aria-activedescendant={packs[index].id}
         onWheel={(e) => {
           if (Math.abs(e.deltaY) > 4 && e.timeStamp - lastWheel.current > 215) {
-            set(Math.round(pos) + Math.sign(e.deltaY))
+            turn(target + Math.sign(e.deltaY))
             lastWheel.current = e.timeStamp
           }
         }}
@@ -197,7 +235,7 @@ export function Dial({ study, done }: { study: Study; done: () => void }) {
           if (e.key === 'Enter') select()
           if (['ArrowDown', 'ArrowUp'].includes(e.key)) {
             e.preventDefault()
-            set(Math.round(pos) + (e.key === 'ArrowDown' ? 1 : -1))
+            turn(target + (e.key === 'ArrowDown' ? 1 : -1))
           }
         }}
         onPointerDown={(e) => {
@@ -210,6 +248,10 @@ export function Dial({ study, done }: { study: Study; done: () => void }) {
           const a = anchor.current
           if (!a) return
           if (Math.abs(e.clientY - a.y) > 5) {
+            if (!moved.current) {
+              cancelAnimationFrame(frame.current)
+              a.pos = position.current
+            }
             moved.current = true
             e.currentTarget.setPointerCapture(e.pointerId)
           }
@@ -217,30 +259,37 @@ export function Dial({ study, done }: { study: Study; done: () => void }) {
           a.speed = (a.last - e.clientY) / Math.max(8, e.timeStamp - a.time)
           a.time = e.timeStamp
           a.last = e.clientY
-          set(a.pos + (a.y - e.clientY) / (e.currentTarget.clientHeight / 7.4))
+          const value = a.pos + (a.y - e.clientY) / (e.currentTarget.clientHeight / 7.4)
+          paint(value)
+          aim(Math.round(value))
         }}
         onPointerUp={(e) => {
           const a = anchor.current
           anchor.current = null
           hold(false)
           if (a && moved.current)
-            set(
+            turn(
               Math.round(
-                pos + Math.max(-1, Math.min(1, (e.timeStamp - a.time < 85 ? a.speed : 0) * 0.75)),
+                position.current +
+                  Math.max(-1, Math.min(1, (e.timeStamp - a.time < 85 ? a.speed : 0) * 0.75)),
               ),
             )
         }}
         onPointerCancel={() => {
           anchor.current = null
           hold(false)
-          set(Math.round(pos))
+          turn(Math.round(position.current))
         }}
       >
         <div className="arc" />
         <i />
         {packs.map((p, i) => {
-          const d = wrap(i - pos + size / 2) - size / 2,
-            distance = Math.abs(d)
+          // Recycle each option only at the faded edge of the visible arc.
+          const edge = (size + 1) / 2
+          const d = wrap(i - pos + edge) - edge
+          const distance = Math.abs(d)
+          const fade = Math.max(0, Math.min(1, (size / 2 - Math.abs(d + 0.5)) * 2))
+          const focus = Math.max(0, 1 - distance)
           return (
             <div
               role="option"
@@ -248,18 +297,16 @@ export function Dial({ study, done }: { study: Study; done: () => void }) {
               aria-selected={index === i}
               aria-label={p.name === p.englishName ? p.name : p.name + ', ' + p.englishName}
               key={p.id}
-              onClick={() => {
-                if (!moved.current) set(Math.round(pos + d))
+              onClick={(event) => {
+                if (!moved.current || event.detail === 0) turn(Math.round(pos + d))
               }}
               style={
                 {
-                  top:
-                    50 + d * 13.5 + (distance > 2 ? (distance - 2) * -Math.sign(d) * 4 : 0) + '%',
-                  right: 19 - distance * distance * 1.45 + '%',
-                  transform: 'translateY(-50%) rotate(' + -d * 5 + 'deg)',
-                  opacity: Math.max(0.26, 1 - distance * 0.29),
+                  transform: `translateY(-50%) rotate(${-d * 5.8}deg)`,
+                  opacity: fade * Math.max(0.24, 1 - distance * 0.29),
+                  pointerEvents: fade < 0.12 ? 'none' : undefined,
+                  '--focus': focus,
                   '--ink': p.color,
-                  transition: distance > 2.44 ? 'none' : undefined,
                 } as React.CSSProperties
               }
             >
@@ -269,8 +316,8 @@ export function Dial({ study, done }: { study: Study; done: () => void }) {
           )
         })}
       </div>
-      <button className="ink" onClick={select}>
-        Learn {packs[index].englishName}
+      <button className="ink learnLanguage" onClick={select}>
+        <span key={packs[index].id}>Learn {packs[index].englishName}</span>
         <ArrowRight size={18} />
       </button>
     </>

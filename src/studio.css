@@ -716,8 +716,9 @@ dialog::backdrop {
 }
 .dial {
   position: relative;
+  container-type: size;
   overflow: hidden;
-  height: min(57svh, 515px);
+  height: clamp(min(400px, 96dvh - 160px), 57svh, 515px);
   isolation: isolate;
   user-select: none;
   touch-action: none;
@@ -752,14 +753,14 @@ dialog::backdrop {
   align-items: center;
   gap: 13px;
   position: absolute;
-  transition: all 0.42s var(--spring);
-  height: 15%;
+  top: 50%;
+  right: 19%;
+  height: 13%;
   font-size: 21px;
   cursor: pointer;
-  transform-origin: right;
-}
-.held [role='option'] {
-  transition: none;
+  /* Shared pivot outside the sheet. Account for label width so the top row stays visible. */
+  transform-origin: calc(100% + 157cqh - 220px) center;
+  will-change: transform, opacity;
 }
 .dial b,
 .dial span {
@@ -770,7 +771,7 @@ dialog::backdrop {
 }
 .dial b {
   width: 74px;
-  height: 80%;
+  height: 85%;
   max-height: 55px;
   background: var(--key);
   color: var(--ink);
@@ -779,13 +780,55 @@ dialog::backdrop {
 .dial span {
   padding: 2px 13px;
 }
-.dial [aria-selected='true'] b {
-  border: 1.6px solid;
+@container (height < 440px) {
+  .dial [role='option'] {
+    font-size: 18px;
+    gap: 10px;
+  }
+  .dial b {
+    width: 64px;
+    height: 78%;
+    font-size: 22px;
+  }
+}
+.dial b,
+.dial span {
+  position: relative;
+  isolation: isolate;
+}
+.dial b::before,
+.dial span::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  opacity: var(--focus);
+}
+.dial b::before {
+  border: 1.6px solid currentColor;
   background: color-mix(in srgb, var(--ink) 12%, var(--panel));
 }
-.dial [aria-selected='true'] span {
+.dial span::before {
   box-shadow: inset 0 0 0 1px var(--line);
   background: var(--panel);
+}
+.learnLanguage {
+  position: relative;
+}
+.learnLanguage > span {
+  margin-right: 24px;
+  animation: languageIn 0.18s ease-out;
+}
+.learnLanguage > svg {
+  position: absolute;
+  left: calc(50% + 54px);
+}
+@keyframes languageIn {
+  from {
+    opacity: 0.45;
+    transform: translateY(3px);
+  }
 }
 .studio .menuRow,
 .readout,
@@ -1137,12 +1180,6 @@ dialog::backdrop {
 }
 body {
   overflow-x: clip;
-}
-.dial [role='option'] {
-  height: 13%;
-}
-.dial b {
-  height: 85%;
 }
 .lessonMeta button:disabled:before {
   display: none;
