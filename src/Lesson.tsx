@@ -1,0 +1,341 @@
+import { useState, useEffect, useRef, type PointerEvent } from 'react'
+import { ArrowRight, Bookmark, Check, ChevronDown, Volume2, Undo2, X } from 'lucide-react'
+import { Artwork } from './Artwork'
+import { concepts, levels } from './lessons'
+import { answered, nextCard, puzzle, token, type Study } from './study'
+
+export function Lesson({
+  study,
+  difficulty,
+  forced,
+  finish,
+}: {
+  study: Study
+  difficulty: () => void
+  forced: number | null
+  finish: () => void
+}) {
+  const { data, pack, patch, speak, star } = study
+  const [i, set] = useState(() => forced ?? nextCard(data))
+  const [quiz, mode] = useState(() => data.history[token(pack.id, i)]?.stage === 1)
+  const [task, change] = useState(() => puzzle(pack.id, i, data.level))
+  const [used, pick] = useState<number[]>([])
+  const [result, show] = useState<boolean | null>(null)
+  const [settled, settle] = useState(false)
+  const [moving, move] = useState(false)
+  const [drag, shift] = useState({ x: 0, y: 0 })
+  const start = useRef<{ x: number; y: number } | null>(null)
+  const [scene, meaning, translation] = concepts[i]
+  const [word, reading, example] = pack.entries[i]
+  const { letters, gaps, options, meanings } = task
+  const locked = result !== null
+  const resolved = locked && settled
+  const saved = data.stars.includes(token(pack.id, i))
+  const pending = resolved ? nextCard(data) : null
+  const peek =
+    pending !== null && data.history[token(pack.id, pending)]?.stage !== 1 ? pending : null
+  const card = useRef<HTMLDivElement>(null)
+  const next = useRef<HTMLButtonElement>(null)
+  const count = concepts.filter((_, j) => data.history[token(pack.id, j)]).length
+  const upper = (c: string) => (c === 'ß' ? 'ẞ' : c.toLocaleUpperCase(pack.locale))
+  const step = count + Number(!data.history[token(pack.id, i)])
+  function answer(ok: boolean) {
+    if (locked) return
+    show(ok)
+    patch(answered(data, i, ok, quiz))
+    if (data.audio) speak(word, pack.id, true)
+  }
+  useEffect(() => {
+    if (!locked) return
+    const timer = setTimeout(
+      () => settle(true),
+      quiz || matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 320,
+    )
+    return () => clearTimeout(timer)
+  }, [locked])
+  useEffect(() => {
+    if (!resolved) return
+    requestAnimationFrame(() => {
+      const el = next.current
+      el?.focus({ preventScroll: true })
+      if (el && el.getBoundingClientRect().bottom > innerHeight - 8)
+        el.scrollIntoView({ block: 'center' })
+    })
+  }, [resolved])
+  function choose(n: number) {
+    if (locked || used.includes(n) || moving) return
+    if (quiz) {
+      answer(n === i)
+      return
+    }
+    const ids = [...used, n]
+    pick(ids)
+    if (ids.length === gaps.length)
+      answer(ids.every((id, j) => upper(options[id]) === upper(letters[gaps[j]])))
+  }
+  function advance(dir = -1) {
+    if (!resolved || moving) return
+    move(true)
+    shift({ x: dir * 490, y: -135 })
+  }
+  useEffect(() => {
+    if (!moving) return
+    const t = setTimeout(
+      () => {
+        const j = nextCard(data)
+        if (forced !== null) finish()
+        set(j)
+        mode(data.history[token(pack.id, j)]?.stage === 1)
+        change(puzzle(pack.id, j, data.level))
+        pick([])
+        show(null)
+        settle(false)
+        move(false)
+        shift({ x: 0, y: 0 })
+        requestAnimationFrame(() => {
+          window.scrollTo(0, 0)
+          card.current?.focus({ preventScroll: true })
+        })
+      },
+      matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 260,
+    )
+    return () => clearTimeout(t)
+  }, [moving])
+  useEffect(() => {
+    function key(e: KeyboardEvent) {
+      if (
+        document.querySelector('dialog[open],.dockOpen') ||
+        e.altKey ||
+        e.metaKey ||
+        e.ctrlKey ||
+        e.repeat
+      )
+        return
+      if (locked) {
+        if (e.key === 'ArrowRight') advance()
+        return
+      }
+      if (e.key === 'Backspace') pick(used.slice(0, -1))
+      if (quiz && /^[1-3]$/.test(e.key)) choose(meanings[+e.key - 1])
+      if (!quiz) {
+        const n = options.findIndex((v, k) => !used.includes(k) && upper(v) === upper(e.key))
+        if (n !== -1) choose(n)
+      }
+    }
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
+  })
+  function down(e: PointerEvent<HTMLDivElement>) {
+    if (!resolved || moving || (e.target as HTMLElement).closest('button')) return
+    start.current = { x: e.clientX, y: e.clientY }
+    e.currentTarget.setPointerCapture(e.pointerId)
+  }
+  function slide(e: PointerEvent) {
+    if (!start.current || moving) return
+    shift({ x: e.clientX - start.current.x, y: (e.clientY - start.current.y) * 0.32 })
+  }
+  function release(e: PointerEvent) {
+    if (!start.current) return
+    const diff = e.clientX - start.current.x
+    start.current = null
+    if (Math.abs(diff) > 60 && e.type !== 'pointercancel') advance(Math.sign(diff))
+    else shift({ x: 0, y: 0 })
+  }
+  const title =
+    quiz && !resolved
+      ? 'Choose the meaning'
+      : gaps.length === 1
+        ? 'Choose the missing letter'
+        : 'Choose the missing letters'
+  return (
+    <section className={'lesson' + (moving ? ' leaving' : '')} aria-label="Word practice">
+      <div className="fan" key={scene + String(quiz)}>
+        {[3, 2, 1].map((n) => (
+          <div key={n} className={'under u' + n}>
+            {n === 1 && resolved && (
+              <div
+                className="peek"
+                aria-hidden="true"
+                style={{ opacity: moving ? 1 : Math.min(1, Math.abs(drag.x) / 87) }}
+              >
+                {peek !== null ? (
+                  <Artwork scene={concepts[peek][0]} />
+                ) : (
+                  pending !== null && <span>{pack.entries[pending][0]}</span>
+                )}
+              </div>
+            )}
+          </div>
+        ))}
+        <div
+          className={'picture' + (resolved ? ' swipe' : '')}
+          onPointerDown={down}
+          onPointerMove={slide}
+          onPointerUp={release}
+          onPointerCancel={release}
+          style={{
+            transform: `perspective(900px) translate3d(${drag.x}px,${drag.y}px,0) rotate(${drag.x * 0.043}deg) rotateY(${drag.x * -0.064}deg)`,
+            transition: start.current ? 'none' : undefined,
+          }}
+        >
+          {quiz && !resolved ? (
+            <div className="mystery">
+              <span lang={pack.id}>{word}</span>
+              <small>{reading}</small>
+              <button className="orb" onClick={() => speak(word)} aria-label="Play pronunciation">
+                <Volume2 />
+              </button>
+            </div>
+          ) : (
+            <Artwork scene={scene} />
+          )}
+          {resolved && (
+            <div className="swipeHint" aria-hidden="true">
+              Swipe for next word <ArrowRight size={14} />
+            </div>
+          )}
+          <button
+            className="mark"
+            aria-pressed={saved}
+            aria-label={saved ? 'Remove bookmark' : 'Bookmark word'}
+            onClick={() => star(i)}
+          >
+            <Bookmark size={21} fill={saved ? 'currentColor' : 'none'} />
+          </button>
+        </div>
+      </div>
+      <div className="challenge" role="group" aria-label={title} ref={card} tabIndex={-1} key={i}>
+        <div className="lessonMeta">
+          <button
+            onClick={difficulty}
+            disabled={locked || quiz}
+            data-level={data.level}
+            aria-label={quiz ? 'Meaning quiz' : 'Difficulty, ' + levels[data.level]}
+          >
+            {quiz ? 'Meaning quiz' : levels[data.level]}
+            {!resolved && !quiz && <ChevronDown size={15} />}
+          </button>
+          <div className="steps" aria-hidden="true">
+            {concepts.map((_, j) => (
+              <i
+                key={j}
+                className={
+                  j === i && !locked
+                    ? 'current'
+                    : data.history[token(pack.id, j)]?.miss
+                      ? 'retry'
+                      : data.history[token(pack.id, j)]
+                        ? 'hit'
+                        : ''
+                }
+              />
+            ))}
+          </div>
+          <span>
+            {step} / {concepts.length}
+          </span>
+        </div>
+        {resolved ? (
+          <div className="reveal" role="status">
+            <div className={'verdict ' + (result ? 'rightAnswer' : 'wrongAnswer')}>
+              {result ? <Check size={16} /> : <X size={16} />}
+              {result ? 'Correct' : 'Let’s review'}
+            </div>
+            <div className="spoken">
+              <strong lang={pack.id}>{word}</strong>
+              <button aria-label="Play pronunciation" className="orb" onClick={() => speak(word)}>
+                <Volume2 size={21} />
+              </button>
+            </div>
+            <span className="reading">{reading}</span>
+            <p>{meaning}</p>
+            <div className="example">
+              <span lang={pack.id}>{example}</span>
+              {pack.id !== 'en' && <small>{translation}</small>}
+            </div>
+            <button ref={next} disabled={moving} className="ink" onClick={() => advance(-1)}>
+              Next word <ArrowRight size={19} />
+            </button>
+          </div>
+        ) : quiz ? (
+          <div className="choices">
+            <h2>{title}</h2>
+            {meanings.map((n) => (
+              <button key={n} onClick={() => choose(n)}>
+                {concepts[n][1]}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <>
+            <h1 className="lessonClue">{meaning}</h1>
+            <div
+              className={locked ? 'spelling finalTile' : 'spelling'}
+              lang={pack.id}
+              role="img"
+              aria-label={letters
+                .map((v, k) => {
+                  const idx = gaps.indexOf(k)
+                  return idx === -1 ? v : idx >= used.length ? 'blank' : options[used[idx]]
+                })
+                .join(', ')}
+              style={{ '--length': letters.length } as React.CSSProperties}
+              aria-live="polite"
+            >
+              {letters.map((c, k) => {
+                const slot = gaps.indexOf(k),
+                  empty = slot >= used.length
+                return (
+                  <span
+                    key={k}
+                    aria-label={empty ? 'blank' : undefined}
+                    className={
+                      slot < 0
+                        ? ''
+                        : empty
+                          ? slot === used.length
+                            ? 'hole focusGap'
+                            : 'hole'
+                          : locked && upper(options[used[slot]]) !== upper(c)
+                            ? 'placed mistake'
+                            : 'placed'
+                    }
+                  >
+                    {slot < 0 ? upper(c) : empty ? '' : upper(options[used[slot]])}
+                  </span>
+                )
+              })}
+            </div>
+            <div className="instruction">
+              {pack.id === 'ko'
+                ? 'Choose the missing syllable' + (gaps.length === 1 ? '' : 's')
+                : pack.id === 'ja'
+                  ? 'Choose the missing kana'
+                  : title}
+              {!locked && !!used.length && (
+                <button aria-label="Undo last tile" onClick={() => pick(used.slice(0, -1))}>
+                  <Undo2 size={18} />
+                </button>
+              )}
+            </div>
+            <div
+              className={'options ' + (options.length > 6 ? 'many' : '')}
+              lang={pack.id}
+              style={
+                {
+                  '--cols': options.length > 6 ? Math.ceil(options.length / 2) : options.length,
+                } as React.CSSProperties
+              }
+            >
+              {options.map((v, n) => (
+                <button key={n} disabled={locked || used.includes(n)} onClick={() => choose(n)}>
+                  {upper(v)}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+      </div>
+    </section>
+  )
+}

@@ -226,7 +226,7 @@ export function Leaders({ play }: { play: () => void }) {
                 per day across Journey, Speed Run, Bot Battle and Memory practice.
               </p>
               <p>
-                Multiplayer and review quizzes don’t count. Equal XP shares a place. The week resets
+                Illustrated lessons, multiplayer and review quizzes don’t count. Equal XP shares a place. The week resets
                 Monday at 00:00 UTC. Your mastery rank stays with you.
               </p>
               <p>

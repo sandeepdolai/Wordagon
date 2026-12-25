@@ -1,0 +1,586 @@
+import { useRef, useState, useEffect, type ReactNode } from 'react'
+import {
+  AudioLines,
+  Check,
+  X,
+  Sun,
+  Moon,
+  ChevronRight,
+  Eye,
+  EyeOff,
+  Gamepad2,
+  Volume2,
+  Bookmark,
+  Flame,
+  BookOpen,
+  Medal,
+  BarChart3,
+  Brain,
+  Bot,
+  Users,
+  Zap,
+  ArrowRight,
+} from 'lucide-react'
+import { packs, concepts, levels, kana, roman } from './lessons'
+import { token, type Study } from './study'
+import { Artwork } from './Artwork'
+
+export function Sheet({
+  title,
+  close,
+  children,
+}: {
+  title: string
+  close: () => void
+  children: ReactNode
+}) {
+  const ref = useRef<HTMLDialogElement>(null)
+  const start = useRef(0)
+  const [offset, pull] = useState(0)
+  useEffect(() => {
+    const dialog = ref.current!
+    dialog.showModal()
+    return () => dialog.close()
+  }, [])
+  return (
+    <dialog
+      ref={ref}
+      aria-label={title}
+      onCancel={close}
+      onClick={(e) => {
+        if (e.target === ref.current) close()
+      }}
+    >
+      <div className="paper" style={{ transform: 'translateY(' + offset + 'px)' }}>
+        <div
+          className="handle"
+          onPointerDown={(e) => {
+            start.current = e.clientY
+            e.currentTarget.setPointerCapture(e.pointerId)
+          }}
+          onPointerMove={(e) => {
+            if (e.currentTarget.hasPointerCapture(e.pointerId))
+              pull(Math.max(0, e.clientY - start.current))
+          }}
+          onPointerCancel={() => pull(0)}
+          onPointerUp={() => (offset > 68 ? close() : pull(0))}
+        >
+          <i />
+        </div>
+        <div className="paperHead">
+          <h2>{title}</h2>
+          <button className="orb" onClick={close} aria-label="Close">
+            <X size={19} />
+          </button>
+        </div>
+        {children}
+      </div>
+    </dialog>
+  )
+}
+export function Reader({
+  study,
+  light,
+  theme,
+}: {
+  study: Study
+  light: boolean
+  theme: (v: boolean) => void
+}) {
+  const { data, patch, voices, speak, pack } = study
+  const voice = voices.filter((v) => v.lang.startsWith(pack.id))
+  return (
+    <>
+      <div className="sample">
+        <span lang={pack.id}>{pack.entries[0][2]}</span>
+        <button
+          aria-label="Preview voice"
+          className="orb"
+          onClick={() => speak(pack.entries[0][2])}
+        >
+          <AudioLines />
+        </button>
+      </div>
+      {study.notice && <p role="status">{study.notice}</p>}
+      <div className="preferences">
+        <div className="prefLeft">
+          <div className="themes">
+            {[true, false].map((v) => (
+              <button key={String(v)} aria-pressed={v === light} onClick={() => theme(v)}>
+                {v ? <Sun size={19} /> : <Moon size={19} />}
+                {v ? 'Light' : 'Dark'}
+              </button>
+            ))}
+          </div>
+          <button
+            className="toggleVoice"
+            role="switch"
+            aria-checked={data.audio}
+            onClick={() => patch({ audio: !data.audio })}
+          >
+            <Volume2 size={20} /> Auto-play <i />
+          </button>
+          <label>
+            Voice
+            <select
+              value={data.voice[pack.id] || ''}
+              onChange={(e) => patch({ voice: { ...data.voice, [pack.id]: e.target.value } })}
+            >
+              <option value="">Device default</option>
+              {voice.map((v) => (
+                <option key={v.voiceURI} value={v.voiceURI}>
+                  {v.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <label className="vertical">
+          Aa
+          <input
+            type="range"
+            aria-label="Text size"
+            min="85"
+            max="135"
+            step="5"
+            value={data.size}
+            onChange={(e) => patch({ size: +e.target.value })}
+          />
+          <span>{data.size}%</span>
+        </label>
+      </div>
+    </>
+  )
+}
+export function Dial({ study, done }: { study: Study; done: () => void }) {
+  const { pack, patch } = study
+  const [pos, set] = useState(() => packs.indexOf(pack))
+  const anchor = useRef<{
+    pos: number
+    y: number
+    last: number
+    time: number
+    speed: number
+  } | null>(null)
+  const [held, hold] = useState(false)
+  const lastWheel = useRef(0)
+  const moved = useRef(false)
+  const size = packs.length
+  const wrap = (v: number) => ((v % size) + size) % size
+  const index = wrap(Math.round(pos))
+  const select = () => {
+    patch({ lang: packs[index].id })
+    done()
+  }
+  return (
+    <>
+      <div
+        className={'dial' + (held ? ' held' : '')}
+        role="listbox"
+        aria-label="Learning language"
+        tabIndex={0}
+        aria-activedescendant={packs[index].id}
+        onWheel={(e) => {
+          if (Math.abs(e.deltaY) > 4 && e.timeStamp - lastWheel.current > 215) {
+            set(Math.round(pos) + Math.sign(e.deltaY))
+            lastWheel.current = e.timeStamp
+          }
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') select()
+          if (['ArrowDown', 'ArrowUp'].includes(e.key)) {
+            e.preventDefault()
+            set(Math.round(pos) + (e.key === 'ArrowDown' ? 1 : -1))
+          }
+        }}
+        onPointerDown={(e) => {
+          e.currentTarget.focus({ preventScroll: true })
+          anchor.current = { y: e.clientY, pos, last: e.clientY, time: e.timeStamp, speed: 0 }
+          moved.current = false
+          hold(true)
+        }}
+        onPointerMove={(e) => {
+          const a = anchor.current
+          if (!a) return
+          if (Math.abs(e.clientY - a.y) > 5) {
+            moved.current = true
+            e.currentTarget.setPointerCapture(e.pointerId)
+          }
+          if (!moved.current) return
+          a.speed = (a.last - e.clientY) / Math.max(8, e.timeStamp - a.time)
+          a.time = e.timeStamp
+          a.last = e.clientY
+          set(a.pos + (a.y - e.clientY) / (e.currentTarget.clientHeight / 7.4))
+        }}
+        onPointerUp={(e) => {
+          const a = anchor.current
+          anchor.current = null
+          hold(false)
+          if (a && moved.current)
+            set(
+              Math.round(
+                pos + Math.max(-1, Math.min(1, (e.timeStamp - a.time < 85 ? a.speed : 0) * 0.75)),
+              ),
+            )
+        }}
+        onPointerCancel={() => {
+          anchor.current = null
+          hold(false)
+          set(Math.round(pos))
+        }}
+      >
+        <div className="arc" />
+        <i />
+        {packs.map((p, i) => {
+          const d = wrap(i - pos + size / 2) - size / 2,
+            distance = Math.abs(d)
+          return (
+            <div
+              role="option"
+              id={p.id}
+              aria-selected={index === i}
+              key={p.id}
+              onClick={() => {
+                if (!moved.current) set(Math.round(pos + d))
+              }}
+              style={
+                {
+                  top:
+                    50 + d * 13.5 + (distance > 2 ? (distance - 2) * -Math.sign(d) * 4 : 0) + '%',
+                  right: 19 - distance * distance * 1.45 + '%',
+                  transform: 'translateY(-50%) rotate(' + -d * 5 + 'deg)',
+                  opacity: Math.max(0.26, 1 - distance * 0.29),
+                  '--ink': p.color,
+                  transition: distance > 2.44 ? 'none' : undefined,
+                } as React.CSSProperties
+              }
+            >
+              <span lang={p.id}>{p.name}</span>
+              <b>{p.glyph}</b>
+            </div>
+          )
+        })}
+      </div>
+      <button className="ink" onClick={select}>
+        Learn {packs[index].name}
+        <ArrowRight size={18} />
+      </button>
+    </>
+  )
+}
+export function Chart({ study, practice }: { study: Study; practice: () => void }) {
+  const { data, patch, speak } = study
+  return (
+    <div className="chart">
+      <div className="characters" lang="ja">
+        {Array.from(kana).map((k, i) => {
+          if (k === ' ') return <span key={i} />
+          const char = data.katakana ? String.fromCodePoint(k.codePointAt(0)! + 96) : k
+          return (
+            <button key={i} onClick={() => speak(char, 'ja')}>
+              {char}
+              <small style={{ visibility: data.readings ? 'visible' : 'hidden' }}>{roman[i]}</small>
+            </button>
+          )
+        })}
+      </div>
+      <div className="chartTools">
+        <button className="orb" aria-label="Practice Japanese" onClick={practice}>
+          <Gamepad2 size={21} />
+        </button>
+        <div className="segments">
+          {['Hiragana', 'Katakana'].map((k, i) => (
+            <button
+              key={k}
+              aria-pressed={data.katakana === !!i}
+              onClick={() => patch({ katakana: !!i })}
+            >
+              {k}
+            </button>
+          ))}
+        </div>
+        <button
+          className="orb"
+          aria-label={data.readings ? 'Hide readings' : 'Show readings'}
+          onClick={() => patch({ readings: !data.readings })}
+        >
+          {data.readings ? <Eye size={20} /> : <EyeOff size={20} />}
+        </button>
+      </div>
+    </div>
+  )
+}
+export function Library({
+  study,
+  practice,
+  chart,
+}: {
+  study: Study
+  practice: (i: number) => void
+  chart: () => void
+}) {
+  const { pack, data, star, speak } = study
+  const [filter, select] = useState(0)
+  const [active, open] = useState<number | null>(null)
+  const entries = pack.entries
+    .map((_, i) => i)
+    .filter(
+      (i) =>
+        !filter ||
+        (filter === 1 ? data.stars.includes(token(pack.id, i)) : data.history[token(pack.id, i)]),
+    )
+  return (
+    <>
+      <h1>Library</h1>
+      <button className="menuRow" onClick={chart}>
+        <b lang="ja">あ</b> Kana chart <ChevronRight />
+      </button>
+      <div className="segments">
+        {['All words', 'Saved', 'Practiced'].map((v, i) => (
+          <button key={v} aria-pressed={filter === i} onClick={() => select(i)}>
+            {v}
+          </button>
+        ))}
+      </div>
+      {!entries.length && (
+        <p>
+          {filter === 1
+            ? 'Tap the bookmark on a card to save it here.'
+            : 'Your answered words will appear here.'}
+        </p>
+      )}
+      <div className="inventory">
+        {entries.map((i) => {
+          const [word, reading, example] = pack.entries[i]
+          const saved = data.stars.includes(token(pack.id, i))
+          return (
+            <div key={i}>
+              <div className="wordLine">
+                <button aria-expanded={active === i} onClick={() => open(active === i ? null : i)}>
+                  <span className="thumb">
+                    <Artwork scene={concepts[i][0]} />
+                  </span>
+                  <span lang={pack.id}>
+                    {word}
+                    <small>{reading}</small>
+                  </span>
+                </button>
+                <button className="orb" onClick={() => speak(word)} aria-label={'Hear ' + word}>
+                  <Volume2 size={19} />
+                </button>
+                <button
+                  className="orb"
+                  aria-label={'Save ' + word}
+                  aria-pressed={saved}
+                  onClick={() => star(i)}
+                >
+                  <Bookmark size={19} fill={saved ? 'currentColor' : 'none'} />
+                </button>
+              </div>
+              {active === i && (
+                <div className="detail">
+                  <p>{concepts[i][1]}</p>
+                  <span lang={pack.id}>{example}</span>
+                  {pack.id !== 'en' && <small>{concepts[i][2]}</small>}
+                  <button className="ink" onClick={() => practice(i)}>
+                    Practice <ArrowRight size={17} />
+                  </button>
+                </div>
+              )}
+            </div>
+          )
+        })}
+      </div>
+    </>
+  )
+}
+export function Stats({
+  study,
+  open,
+  classic,
+}: {
+  study: Study
+  open: (v: 'Ranks' | 'Memory' | 'Leaders') => void
+  classic: () => void
+}) {
+  const { streak, data, pack } = study
+  const entries = concepts.map((_, i) => data.history[token(pack.id, i)]).filter(Boolean)
+  return (
+    <>
+      <h1>Progress</h1>
+      <div className="readout">
+        <Flame size={31} color="#F2B90C" />
+        <strong>
+          {streak} day{streak === 1 ? '' : 's'}
+        </strong>
+        <span>Practice streak</span>
+      </div>
+      <div className="summary">
+        <h2>{pack.name}</h2>
+        {['Practiced', 'Spelled', 'Meaning understood', 'Mastered'].map((v, i) => {
+          const n = entries.filter((r) => r.stage >= i).length
+          return (
+            <div key={v}>
+              {v}
+              <b>
+                {n} / {concepts.length}
+              </b>
+              <progress max={concepts.length} value={n} />
+            </div>
+          )
+        })}
+        <p>
+          Spell a word, choose its meaning, then spell it again at least a day later to master it.
+        </p>
+      </div>
+      <button className="menuRow" onClick={() => open('Ranks')}>
+        <Medal /> Ranks <ChevronRight />
+      </button>
+      <button className="menuRow" onClick={() => open('Leaders')}>
+        <BarChart3 /> Weekly leaderboard <ChevronRight />
+      </button>
+      <button className="menuRow" onClick={classic}>
+        <BookOpen /> English Journey <ChevronRight />
+      </button>
+      <button className="menuRow" onClick={() => open('Memory')}>
+        <Brain /> Journey review <ChevronRight />
+      </button>
+    </>
+  )
+}
+const paths = [
+  'M3 4.5Q8 3 12 6Q16 3 21 4.5V20Q16 18 12 21Q8 18 3 20ZM12 6V21',
+  'M4 4V20M8 4V20M12 6V20M16 4L21 19',
+  'M4 3L8 4L20 16L16 20L4 8ZM15 21L21 15M18 18L21 21M4 16L8 12M12 8L16 4L20 3L19 8L16 11M8 16L5 19M3 15L9 21M6 18L3 21',
+  'M4 20V14M12 20V4M20 20V9',
+  'M17 8A5 5 0 1 1 7 8A5 5 0 1 1 17 8M3.5 21Q4 14 12 14Q20 14 20.5 21',
+]
+const tabs = ['Learn', 'Library', 'Battle', 'Progress', 'Profile'] as const
+export type Tab = (typeof tabs)[number]
+export function Dock({
+  tab,
+  menu,
+  show,
+  navigate,
+  study,
+  speed,
+}: {
+  tab: Tab
+  menu: string
+  show: (s: string) => void
+  navigate: (v: Tab | 'Multiplayer') => void
+  study: Study
+  speed: () => void
+}) {
+  const open = !!menu
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const old = document.activeElement as HTMLElement
+    ref.current?.querySelector('button')?.focus({ preventScroll: true })
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') show('')
+      if (e.key === 'Tab') {
+        const buttons = ref.current?.querySelectorAll('button')
+        if (!buttons) return
+        const start = buttons[0],
+          end = buttons[buttons.length - 1]
+        if (e.shiftKey && document.activeElement === start) {
+          e.preventDefault()
+          end.focus()
+        }
+        if (!e.shiftKey && document.activeElement === end) {
+          e.preventDefault()
+          start.focus()
+        }
+      }
+    }
+    window.addEventListener('keydown', key)
+    return () => {
+      window.removeEventListener('keydown', key)
+      old?.focus({ preventScroll: true })
+    }
+  }, [open])
+  return (
+    <>
+      {open && <div className="scrim" onClick={() => show('')} />}
+      <div
+        className={'dock' + (open ? ' dockOpen' : '')}
+        role={open ? 'dialog' : undefined}
+        aria-modal={open || undefined}
+        aria-label={open ? menu : undefined}
+        ref={ref}
+      >
+        {open && (
+          <section className="popMenu" aria-label={menu}>
+            {menu === 'Difficulty' ? (
+              levels.map((l, i) => (
+                <button
+                  key={l}
+                  onClick={() => {
+                    study.patch({ level: i })
+                    show('')
+                  }}
+                >
+                  <i style={{ background: ['#3CC76A', '#F2B90C', '#F0443A'][i] }} />
+                  {l}
+                  <small>{['1 gap', '2–3 gaps', 'Most letters'][i]}</small>
+                  {study.data.level === i && <Check size={17} />}
+                </button>
+              ))
+            ) : (
+              <>
+                <button onClick={() => navigate('Battle')}>
+                  <Bot /> Bot battle
+                </button>
+                <button onClick={() => navigate('Multiplayer')}>
+                  <Users /> Multiplayer
+                </button>
+                <button
+                  onClick={() => {
+                    show('')
+                    speed()
+                  }}
+                >
+                  <Zap /> Speed run
+                </button>
+              </>
+            )}
+          </section>
+        )}
+        <nav aria-label="Main" aria-hidden={open}>
+          {tabs.map((label, i) => (
+            <button
+              key={label}
+              aria-current={tab === label ? 'page' : undefined}
+              onClick={() => (label === 'Battle' ? show('Battle') : navigate(label))}
+              tabIndex={open ? -1 : 0}
+            >
+              <svg
+                viewBox="0 0 24 24"
+                width="22"
+                height="22"
+                fill="none"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                stroke="currentColor"
+              >
+                <path d={paths[i]} />
+              </svg>
+              {label}
+            </button>
+          ))}
+        </nav>
+        {open && (
+          <>
+            <strong>{menu}</strong>
+            <button className="orb" aria-label="Close menu" onClick={() => show('')}>
+              <X size={19} />
+            </button>
+          </>
+        )}
+      </div>
+    </>
+  )
+}

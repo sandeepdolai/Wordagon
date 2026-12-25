@@ -1,15 +1,14 @@
 import React, { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
-  House,
+  Globe2,
+  ChevronDown,
   ChartNoAxesColumn,
-  Swords,
   UserRound,
   Trophy,
   Settings,
   ArrowRight,
   Brain,
-  Zap,
   ChevronRight,
   ChevronLeft,
   LockKeyhole,
@@ -17,8 +16,6 @@ import {
   Crown,
   Smile,
   Bot,
-  Sun,
-  Moon,
   Target,
   Clock3,
 } from 'lucide-react'
@@ -36,18 +33,23 @@ import {
   type Run,
   type Summary,
 } from './content'
-import { JourneyArt } from './JourneyArt'
+import { useStudy } from './study'
+import { Lesson } from './Lesson'
+import { Sheet, Reader, Dial, Chart, Dock, Library, Stats, type Tab } from './Controls'
 import './style.css'
 import './desktop.css'
 import { Leaders } from './Leaders'
+import './studio.css'
 
 type Screen =
-  | 'Home'
+  | 'Learn'
+  | 'Library'
+  | 'Progress'
+  | 'Chart'
   | 'Leaders'
   | 'Battle'
   | 'Ranks'
   | 'Profile'
-  | 'Settings'
   | 'Multiplayer'
   | 'Memory'
   | 'Results'
@@ -70,7 +72,7 @@ const day = 86400000
 function load(): Profile {
   const p: Profile = {
     progress: 0,
-    light: false,
+    light: true,
     seen: [],
     memory: {},
     best: 0,
@@ -100,35 +102,6 @@ function load(): Profile {
   } catch {}
   return p
 }
-function Robot() {
-  return (
-    <svg
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      strokeWidth="2"
-      fill="none"
-      stroke="currentColor"
-      strokeLinecap="round"
-    >
-      <rect x="5" y="7.5" width="14" height="10" rx="3.5" />
-      <path d="M12 6v1M10 12v.6M14 12v.6" />
-    </svg>
-  )
-}
-const links = [
-  ['Home', House],
-  ['Battle', Swords],
-  ['Leaders', ChartNoAxesColumn],
-  ['Ranks', Trophy],
-  ['Profile', UserRound],
-] as const
-const modes = [
-  ['Bot Battle', '3 opponents', Robot],
-  ['Speed Run', '60 seconds', Zap],
-  ['Multiplayer', 'Play online', Swords],
-  ['Memory', 'Your vocabulary', Brain],
-] as const
 function winner(r: Summary) {
   const op = r.opponent
   if (!op) return 0
@@ -136,13 +109,24 @@ function winner(r: Summary) {
 }
 function App() {
   const [p, update] = useState(load)
+  const study = useStudy()
+  const [sheet, overlay] = useState('')
+  const [menu, show] = useState('')
+  const [forced, force] = useState<number | null>(null)
+  function navigate(s: Screen) {
+    show('')
+    force(null)
+    go(s)
+    window.scrollTo(0, 0)
+  }
+  const close = () => overlay('')
   const [match, setMatch] = useState<Session | null>(saved)
   const [screen, go] = useState<Screen>(() =>
     invite() || location.hash === '#multiplayer' || saved()
       ? 'Multiplayer'
       : location.hash === '#leaderboard'
         ? 'Leaders'
-        : 'Home',
+        : 'Learn',
   )
   useEffect(() => {
     const target =
@@ -167,7 +151,7 @@ function App() {
   const [review, openReview] = useState<Word | null>(null)
   const [temporary, temp] = useState(false)
   const [now, setNow] = useState(Date.now)
-  const mastered = Object.values(p.memory).filter((r) => r.stage === 3).length
+  const mastered = study.mastered + Object.values(p.memory).filter((r) => r.stage === 3).length
   const tier = ranks.reduce((last, r, i) => (mastered >= r.min ? i : last), 0)
   const rank = ranks[tier],
     next = ranks[tier + 1]
@@ -188,7 +172,7 @@ function App() {
     document.documentElement.classList.toggle('light', p.light)
     document
       .querySelector('meta[name="theme-color"]')
-      ?.setAttribute('content', p.light ? '#f5f5f7' : '#09090b')
+      ?.setAttribute('content', p.light ? '#f4f4f4' : '#151517')
   }, [p])
   useEffect(() => {
     window.scrollTo(0, 0)
@@ -214,7 +198,7 @@ function App() {
         .slice(0, mode === 'Speed Run' ? words.length : pageSize)
         .map((w) => ({ ...w, gap: Math.floor(Math.random() * w.text.length) }))
     }
-    if (screen === 'Results') go(mode === 'Bot Battle' ? 'Battle' : 'Home')
+    if (screen === 'Results') go(mode === 'Bot Battle' ? 'Battle' : 'Learn')
     start({ mode, deck, offset, seconds: p.seconds, opponent: p.opponent })
   }
   function record(w: Word, position: number) {
@@ -258,22 +242,16 @@ function App() {
         close={() => openReview(null)}
       />
     )
-  const active = screen === 'Multiplayer' ? 'Battle' : screen
-  const nav = (
-    <nav aria-label="Main">
-      {links.map(([label, Icon]) => (
-        <button
-          key={label}
-          aria-label={label === 'Leaders' ? 'Leaderboard' : undefined}
-          aria-current={active === label ? 'page' : undefined}
-          onClick={() => go(label)}
-        >
-          <Icon size={18} />
-          {label}
-        </button>
-      ))}
-    </nav>
-  )
+  const active: Tab =
+    screen === 'Multiplayer'
+      ? 'Battle'
+      : screen === 'Chart'
+        ? 'Library'
+        : ['Memory', 'Leaders', 'Ranks'].includes(screen)
+          ? 'Progress'
+          : screen === 'Results'
+            ? 'Learn'
+            : (screen as Tab)
   const rankCard = (
     <button
       className="rank-card panel"
@@ -303,48 +281,6 @@ function App() {
     </button>
   )
   const complete = p.progress === words.length
-  const home = (
-    <div className="home">
-      <button className="journey" onClick={() => play('Journey')}>
-        <JourneyArt />
-        <small>
-          JOURNEY<i> · LEVEL {level}</i>
-        </small>
-        <b className="level-title">Level {level}</b>
-        <strong>
-          {complete ? 'Play again' : 'Continue playing'}
-          <ArrowRight size={18} />
-        </strong>
-        <span>
-          {complete
-            ? 'Replay your journey.'
-            : p.progress % 10
-              ? 'Resume at word ' + ((p.progress % 10) + 1) + ' of 10.'
-              : 'Discover your next words.'}
-          <ArrowRight size={17} />
-        </span>
-      </button>
-      {rankCard}
-      <section className="modes">
-        <h2>Game modes</h2>
-        {modes.map(([name, label, Icon]) => (
-          <button
-            className="panel mode"
-            key={name}
-            onClick={() => {
-              if (name === 'Speed Run') play(name)
-              else go(name === 'Bot Battle' ? 'Battle' : name)
-            }}
-          >
-            <Icon size={24} />
-            <ChevronRight className="mode-arrow" size={18} />
-            <b>{name}</b>
-            <span>{label}</span>
-          </button>
-        ))}
-      </section>
-    </div>
-  )
   const multi = screen === 'Multiplayer'
   const timer = (
     <section className="panel time-options">
@@ -446,11 +382,11 @@ function App() {
         ))}
       </div>
       <p>
-        This release includes {words.length} words across {words.length / 10} levels. Silver starts
-        at 500.
+        Ranks combine illustrated lessons and English Journey. There are {words.length} Journey
+        words and 72 illustrated entries in this release.
       </p>
-      <button className="primary" onClick={() => go('Memory')}>
-        Review words
+      <button className="primary" onClick={() => go('Progress')}>
+        View progress
       </button>
     </>
   )
@@ -538,10 +474,13 @@ function App() {
         </div>
         <h1>Guest player</h1>
       </div>
+      <button className="menuRow" onClick={() => overlay('Reader settings')}>
+        <Settings /> Reader settings <ChevronRight />
+      </button>
       {rankCard}
       <div className="stats">
         {[
-          [p.seen.length, 'Words practiced'],
+          [p.seen.length + Object.keys(study.data.history).length, 'Words practiced'],
           [level, 'Journey level'],
           [p.best, 'Speed Run best'],
           [p.wins + ' / ' + p.matches, 'Bot battles won'],
@@ -554,42 +493,14 @@ function App() {
       </div>
       <button className="row" onClick={() => go('Memory')}>
         <Brain size={20} />
-        Your vocabulary
+        Journey vocabulary
         <ChevronRight size={16} />
       </button>
       <p>
-        {temporary
+        {temporary || study.blocked
           ? 'Storage is blocked. Progress lasts for this session.'
           : 'Progress is saved in this browser on this device.'}
       </p>
-    </>
-  )
-  const settings = (
-    <>
-      <h1>Settings</h1>
-      <section className="panel info">
-        <h2>Appearance</h2>
-        <div className="themes">
-          {['Dark', 'Light'].map((label, i) => (
-            <button
-              key={label}
-              aria-pressed={p.light === !!i}
-              onClick={() => tweak({ light: !!i })}
-            >
-              {i ? <Sun size={18} /> : <Moon size={18} />}
-              {label}
-            </button>
-          ))}
-        </div>
-      </section>
-      <button className="row" onClick={() => go('Battle')}>
-        <Clock3 size={19} />
-        Time per word<span>{p.seconds}s</span>
-        <ChevronRight size={16} />
-      </button>
-      <button className="primary" onClick={() => go('Home')}>
-        Done
-      </button>
     </>
   )
   function results(r: Summary) {
@@ -647,51 +558,97 @@ function App() {
         <button className="plain" onClick={() => go('Leaders')}>
           <ChartNoAxesColumn size={18} /> Weekly leaderboard
         </button>
-        <button className="plain" onClick={() => go('Home')}>
+        <button className="plain" onClick={() => go('Learn')}>
           Back to home
         </button>
       </div>
     )
   }
   return (
-    <div className="shell">
+    <div
+      className="shell studio"
+      style={{ '--scale': study.data.size / 100 } as React.CSSProperties}
+    >
       <header>
-        <button className="brand" onClick={() => go('Home')}>
+        <button className="brand" onClick={() => navigate('Learn')}>
+          <svg width="33" height="33" viewBox="0 0 36 36" aria-hidden="true">
+            <path d="M1 5L19 9L30 24L17 25Z" fill="#2F80ED" />
+            <path d="M2 14L18 18L25 28L16 27Z" fill="#6fb3ff" />
+            <path fill="#175fc9" d="M11 32L20 16Q28 4 33 12L36 15L31 16Q30 27 11 32" />
+            <circle cx="28" cy="13" r="1.4" fill="white" />
+          </svg>
           RikoWord
         </button>
-        {nav}
-        <button className="gear" aria-label="Settings" onClick={() => go('Settings')}>
-          <Settings size={17} />
+        <button
+          className="language"
+          aria-label={'Language, ' + study.pack.name}
+          onClick={() => overlay('Language')}
+        >
+          <Globe2 size={18} />
+          {study.pack.name}
+          <ChevronDown size={15} />
         </button>
-        <button className="account" aria-label="Guest profile" onClick={() => go('Profile')}>
-          <UserRound size={17} />
+        <button
+          className="orb"
+          aria-label="Reader settings"
+          onClick={() => overlay('Reader settings')}
+        >
+          <Settings size={21} />
         </button>
       </header>
       <main
         key={screen}
-        className={screen === 'Home' ? 'landing' : 'subpage ' + screen.toLowerCase() + '-page'}
+        className={
+          screen === 'Learn'
+            ? 'practice'
+            : screen === 'Chart'
+              ? 'chartPage'
+              : 'subpage ' + screen.toLowerCase() + '-page'
+        }
       >
-        {screen !== 'Home' &&
-          screen !== 'Results' &&
-          screen !== 'Leaders' &&
-          screen !== 'Profile' &&
-          screen !== 'Battle' &&
-          screen !== 'Ranks' && (
-            <button className="back" onClick={() => go('Home')}>
-              <ChevronLeft size={17} />
-              Home
-            </button>
-          )}
-        {screen === 'Home' ? (
-          home
+        {['Memory', 'Multiplayer'].includes(screen) && (
+          <button
+            className="back"
+            onClick={() => navigate(screen === 'Memory' ? 'Progress' : 'Learn')}
+          >
+            <ChevronLeft size={17} />
+            {screen === 'Memory' ? 'Progress' : 'Learn'}
+          </button>
+        )}
+        {screen === 'Learn' ? (
+          <Lesson
+            key={study.pack.id + study.data.level}
+            study={study}
+            forced={forced}
+            finish={() => force(null)}
+            difficulty={() => show('Difficulty')}
+          />
+        ) : screen === 'Library' ? (
+          <Library
+            key={study.pack.id}
+            study={study}
+            chart={() => go('Chart')}
+            practice={(i) => {
+              force(i)
+              go('Learn')
+            }}
+          />
+        ) : screen === 'Chart' ? (
+          <Chart
+            study={study}
+            practice={() => {
+              study.patch({ lang: 'ja' })
+              navigate('Learn')
+            }}
+          />
+        ) : screen === 'Progress' ? (
+          <Stats study={study} open={go} classic={() => play('Journey')} />
         ) : screen === 'Leaders' ? (
           <Leaders play={() => play('Journey')} />
         ) : screen === 'Battle' || multi ? (
           battle
         ) : screen === 'Ranks' ? (
           rankList
-        ) : screen === 'Settings' ? (
-          settings
         ) : screen === 'Profile' ? (
           profile
         ) : screen === 'Memory' ? (
@@ -700,7 +657,34 @@ function App() {
           result && results(result)
         )}
       </main>
-      <footer>{nav}</footer>
+      <Dock
+        tab={active}
+        menu={menu}
+        show={show}
+        navigate={navigate}
+        study={study}
+        speed={() => play('Speed Run')}
+      />
+      {sheet && (
+        <Sheet title={sheet} close={close}>
+          {sheet === 'Language' ? (
+            <Dial
+              study={study}
+              done={() => {
+                close()
+                navigate('Learn')
+              }}
+            />
+          ) : (
+            <Reader study={study} light={p.light} theme={(light) => tweak({ light })} />
+          )}
+        </Sheet>
+      )}
+      {(study.notice || study.blocked) && (
+        <div className="snack" role="status">
+          {study.notice || 'Storage blocked. Progress lasts for this session.'}
+        </div>
+      )}
     </div>
   )
 }
