@@ -36,6 +36,7 @@ type Pack = {
   id: string
   locale: string
   name: string
+  englishName: string
   glyph: string
   color: string
   alphabet: string
@@ -47,6 +48,7 @@ export const packs: Pack[] = [
     id: 'en',
     locale: 'en-US',
     name: 'English',
+    englishName: 'English',
     glyph: 'Aa',
     color: '#2F80ED',
     alphabet: 'abcdefghijklmnopqrstuvwxyz',
@@ -70,6 +72,7 @@ export const packs: Pack[] = [
     id: 'es',
     locale: 'es-ES',
     name: 'Español',
+    englishName: 'Spanish',
     glyph: 'Ñ',
     color: '#F0443A',
     alphabet: 'abcdefghijklmnñopqrstuvwxyzáéíóúü',
@@ -92,6 +95,7 @@ export const packs: Pack[] = [
     id: 'fr',
     locale: 'fr-FR',
     name: 'Français',
+    englishName: 'French',
     glyph: 'Ç',
     color: '#9963d4',
     alphabet: 'abcdefghijklmnopqrstuvwxyzàâçéèêëîïôùûü',
@@ -114,6 +118,7 @@ export const packs: Pack[] = [
     id: 'ja',
     locale: 'ja-JP',
     name: '日本語',
+    englishName: 'Japanese',
     glyph: 'あ',
     color: '#D96BD0',
     alphabet:
@@ -137,6 +142,7 @@ export const packs: Pack[] = [
     id: 'de',
     locale: 'de-DE',
     name: 'Deutsch',
+    englishName: 'German',
     glyph: 'ß',
     color: '#e9a208',
     alphabet: 'abcdefghijklmnopqrstuvwxyzäöüß',
@@ -159,6 +165,7 @@ export const packs: Pack[] = [
     id: 'ko',
     locale: 'ko-KR',
     name: '한국어',
+    englishName: 'Korean',
     glyph: '한',
     color: '#3CC76A',
     alphabet:

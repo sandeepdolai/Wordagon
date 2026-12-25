@@ -246,6 +246,7 @@ export function Dial({ study, done }: { study: Study; done: () => void }) {
               role="option"
               id={p.id}
               aria-selected={index === i}
+              aria-label={p.name === p.englishName ? p.name : p.name + ', ' + p.englishName}
               key={p.id}
               onClick={() => {
                 if (!moved.current) set(Math.round(pos + d))
@@ -269,7 +270,7 @@ export function Dial({ study, done }: { study: Study; done: () => void }) {
         })}
       </div>
       <button className="ink" onClick={select}>
-        Learn {packs[index].name}
+        Learn {packs[index].englishName}
         <ArrowRight size={18} />
       </button>
     </>
