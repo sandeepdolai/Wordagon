@@ -15,7 +15,6 @@ import {
   Smile,
   Bot,
   Target,
-  UserRound,
 } from 'lucide-react'
 import { Lobby, OnlineGame } from './Multiplayer'
 import { invite, saved, type Session } from './online'
@@ -27,17 +26,18 @@ import { feedback, useStudy } from './study'
 import { Lesson } from './Lesson'
 import {
   Sheet,
-  Reader,
   Dial,
   Chart,
   Dock,
   Library,
   Stats,
-  AccountPanel,
+  SettingsPanel,
   type PreviewAuth,
+  type SettingsSection,
   type Tab,
 } from './Controls'
 import type { PreviewUser } from './AuthSheet'
+import type { PlanTier } from './PlanSheet'
 import { useAccount } from './cloud'
 import './style.css'
 import './desktop.css'
@@ -143,6 +143,19 @@ function App() {
     onSignIn: setPreviewUser,
     onSignOut: () => setPreviewUser(null),
   }
+  const [previewPlan, setPreviewPlan] = useState<PlanTier>(() => {
+    try {
+      const savedPlan = sessionStorage.getItem('rikoword-plan-preview-v1')
+      if (savedPlan === 'monthly' || savedPlan === 'yearly' || savedPlan === 'free') return savedPlan
+    } catch {}
+    return 'free'
+  })
+  useEffect(() => {
+    try {
+      sessionStorage.setItem('rikoword-plan-preview-v1', previewPlan)
+    } catch {}
+  }, [previewPlan])
+  const [settingsSection, setSettingsSection] = useState<SettingsSection>('home')
   const [session, reset] = useState(0)
   function selectMode(mode: typeof data.mode) {
     if (mode === data.mode && forced === null) return
@@ -469,31 +482,12 @@ function App() {
           </button>
         )}
         <button
-          className={'orb accountOrb' + (account.user || previewUser ? ' signedIn' : '')}
-          aria-label={
-            account.user
-              ? 'Account, ' + (account.user.displayName || account.user.email || 'Signed in')
-              : previewUser
-                ? 'Account, ' + previewUser.name
-                : 'Sign in'
-          }
-          onClick={() => overlay('Account')}
-        >
-          {account.user?.photoURL ? (
-            <img src={account.user.photoURL} alt="" referrerPolicy="no-referrer" />
-          ) : previewUser ? (
-            <span className="accountOrbInitial" aria-hidden="true">
-              {previewUser.initials}
-            </span>
-          ) : (
-            <UserRound size={20} />
-          )}
-          {(account.user || previewUser) && <i className="syncDot" aria-hidden="true" />}
-        </button>
-        <button
           className="orb"
-          aria-label="Reader settings"
-          onClick={() => overlay('Reader settings')}
+          aria-label="Settings"
+          onClick={() => {
+            setSettingsSection('home')
+            overlay('Settings')
+          }}
         >
           <Settings size={21} />
         </button>
@@ -548,7 +542,18 @@ function App() {
             }}
           />
         ) : screen === 'Progress' ? (
-          <Stats study={study} rank={rankCard} stats={stats} account={account} preview={previewAuth} />
+          <Stats
+            study={study}
+            rank={rankCard}
+            stats={stats}
+            account={account}
+            preview={previewAuth}
+            plan={previewPlan}
+            openSettings={(section = 'home') => {
+              setSettingsSection(section)
+              overlay('Settings')
+            }}
+          />
         ) : screen === 'Leaders' ? (
           <Leaders
             play={() => {
@@ -573,10 +578,7 @@ function App() {
         speed={() => play('Speed Run')}
       />
       {sheet && (
-        <Sheet
-          title={sheet === 'Account' && !account.user && !previewUser ? 'Sign in' : sheet}
-          close={close}
-        >
+        <Sheet title={sheet} close={close}>
           {sheet === 'Journey levels' ? (
             <Path
               study={study}
@@ -596,10 +598,18 @@ function App() {
                 if (screen !== 'Chart') navigate('Learn')
               }}
             />
-          ) : sheet === 'Account' ? (
-            <AccountPanel account={account} preview={previewAuth} onClose={close} />
           ) : (
-            <Reader study={study} light={p.light} theme={(light) => tweak({ light })} />
+            <SettingsPanel
+              study={study}
+              light={p.light}
+              theme={(light) => tweak({ light })}
+              account={account}
+              preview={previewAuth}
+              plan={previewPlan}
+              onSelectPlan={setPreviewPlan}
+              onClose={close}
+              initialSection={settingsSection}
+            />
           )}
         </Sheet>
       )}

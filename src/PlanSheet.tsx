@@ -1,0 +1,231 @@
+import { useState } from 'react'
+import { ArrowLeft, Check, Crown, RotateCcw, Sparkles } from 'lucide-react'
+
+export type PlanTier = 'free' | 'monthly' | 'yearly'
+
+type BillingCycle = 'monthly' | 'yearly'
+
+const plusFeatures = [
+  'All 6 languages & full decks (EN, ES, FR, JA, DE, KO)',
+  'Unlimited Journey levels & Speed Run mode',
+  'Native voice audio for every example sentence',
+  'Cloud progress sync across Google, Phone, or Gmail',
+]
+
+const freeFeatures = [
+  'Starter word packs & daily practice streak',
+  'Character & sound charts across languages',
+]
+
+export function planLabel(plan: PlanTier) {
+  if (plan === 'monthly') return 'Plus · $4.99/mo'
+  if (plan === 'yearly') return 'Plus · $39.99/yr'
+  return 'Free plan'
+}
+
+export function PlanSheet({
+  plan,
+  onSelectPlan,
+  onBack,
+}: {
+  plan: PlanTier
+  onSelectPlan: (next: PlanTier) => void
+  onBack?: () => void
+}) {
+  const [cycle, setCycle] = useState<BillingCycle>(plan === 'monthly' ? 'monthly' : 'yearly')
+  const [busy, setBusy] = useState(false)
+  const [notice, setNotice] = useState('')
+
+  function applyPlan(next: PlanTier, message: string) {
+    setBusy(true)
+    setNotice('')
+    window.setTimeout(() => {
+      setBusy(false)
+      onSelectPlan(next)
+      setNotice(message)
+    }, 280)
+  }
+
+  const isSubscribed = plan !== 'free'
+
+  return (
+    <section className="planShell" aria-label="Subscription plans">
+      {onBack && (
+        <div className="authNav">
+          <button type="button" className="authBackBtn" onClick={onBack}>
+            <ArrowLeft size={16} />
+            Settings
+          </button>
+          <span className="authPreviewTag">UI Preview</span>
+        </div>
+      )}
+
+      <div className="planHero">
+        <span className={'planHeroBadge' + (isSubscribed ? ' active' : '')} aria-hidden="true">
+          <Crown size={22} />
+        </span>
+        <div className="planHeroCopy">
+          <div className="authTitleRow">
+            <strong>RikoWord Plus</strong>
+            {isSubscribed ? (
+              <span className="planActivePill">Active preview</span>
+            ) : (
+              <span className="planTrialPill">7-day free trial</span>
+            )}
+          </div>
+          <p>
+            {isSubscribed
+              ? 'Your preview subscription is unlocked across all languages and practice modes.'
+              : 'Learn all 6 languages at your own pace with full audio and cross-device sync.'}
+          </p>
+        </div>
+      </div>
+
+      {isSubscribed ? (
+        <div className="planStatusCard">
+          <div className="planStatusRow">
+            <div>
+              <small>CURRENT PLAN</small>
+              <strong>{plan === 'yearly' ? 'RikoWord Plus Yearly' : 'RikoWord Plus Monthly'}</strong>
+              <span>
+                {plan === 'yearly'
+                  ? '$39.99 / year · 7-day trial preview'
+                  : '$4.99 / month · Flexible billing'}
+              </span>
+            </div>
+            <Sparkles size={20} className="planSparkle" />
+          </div>
+          <div className="planStatusActions">
+            <button
+              type="button"
+              className="secondaryBtn"
+              disabled={busy}
+              onClick={() =>
+                applyPlan(
+                  plan === 'yearly' ? 'monthly' : 'yearly',
+                  plan === 'yearly' ? 'Switched preview to Monthly ($4.99/mo).' : 'Switched preview to Yearly ($39.99/yr).',
+                )
+              }
+            >
+              Switch to {plan === 'yearly' ? 'Monthly' : 'Yearly'}
+            </button>
+            <button
+              type="button"
+              className="secondaryBtn"
+              disabled={busy}
+              onClick={() => applyPlan('free', 'Returned to Free plan preview.')}
+            >
+              Cancel preview
+            </button>
+          </div>
+        </div>
+      ) : (
+        <>
+          <div className="planCycleGroup" role="radiogroup" aria-label="Billing cycle">
+            <button
+              type="button"
+              role="radio"
+              aria-checked={cycle === 'monthly'}
+              className={'planCycleCard' + (cycle === 'monthly' ? ' selected' : '')}
+              onClick={() => setCycle('monthly')}
+            >
+              <div className="planCycleTop">
+                <b>Monthly</b>
+              </div>
+              <strong>
+                $4.99<small>/mo</small>
+              </strong>
+              <span>Cancel anytime</span>
+            </button>
+
+            <button
+              type="button"
+              role="radio"
+              aria-checked={cycle === 'yearly'}
+              className={'planCycleCard' + (cycle === 'yearly' ? ' selected' : '')}
+              onClick={() => setCycle('yearly')}
+            >
+              <div className="planCycleTop">
+                <b>Yearly</b>
+                <span className="planSaveTag">Save 33%</span>
+              </div>
+              <strong>
+                $39.99<small>/yr</small>
+              </strong>
+              <span>7-day free trial · $3.33/mo</span>
+            </button>
+          </div>
+
+          <button
+            type="button"
+            className="ink planUpgradeBtn"
+            disabled={busy}
+            onClick={() =>
+              applyPlan(
+                cycle,
+                cycle === 'yearly'
+                  ? '7-day free trial preview activated ($39.99/yr).'
+                  : 'RikoWord Plus Monthly preview activated ($4.99/mo).',
+              )
+            }
+          >
+            {busy
+              ? 'Updating plan…'
+              : cycle === 'yearly'
+                ? 'Start 7-day free trial · $39.99/yr'
+                : 'Continue with Monthly · $4.99/mo'}
+          </button>
+        </>
+      )}
+
+      <div className="planCompare">
+        <div className="planSection">
+          <small>INCLUDED IN PLUS</small>
+          <ul>
+            {plusFeatures.map((item) => (
+              <li key={item}>
+                <Check size={15} strokeWidth={2.6} />
+                <span>{item}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="planSection muted">
+          <small>ALWAYS FREE</small>
+          <ul>
+            {freeFeatures.map((item) => (
+              <li key={item}>
+                <Check size={15} strokeWidth={2.4} />
+                <span>{item}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+
+      {notice && (
+        <p role="status" className="planNotice">
+          {notice}
+        </p>
+      )}
+
+      <div className="planFooter">
+        <button
+          type="button"
+          className="authTextLink planRestoreBtn"
+          disabled={busy}
+          onClick={() =>
+            applyPlan(
+              plan === 'free' ? 'yearly' : plan,
+              'Restored preview subscription status.',
+            )
+          }
+        >
+          <RotateCcw size={13} />
+          Restore purchase
+        </button>
+        <span>UI preview only · No payment connected</span>
+      </div>
+    </section>
+  )
+}

@@ -21,12 +21,15 @@ import {
   ArrowRight,
   LogOut,
   RefreshCw,
+  Crown,
+  UserRound,
 } from 'lucide-react'
 import { packs, concepts, levels, charts } from './lessons'
 import { dueReviews, position, token, type Study } from './study'
 import { Artwork } from './Artwork'
 import type { Account } from './cloud'
 import { AuthSheet, type PreviewUser } from './AuthSheet'
+import { PlanSheet, planLabel, type PlanTier } from './PlanSheet'
 
 export interface PreviewAuth {
   user: PreviewUser | null
@@ -529,11 +532,13 @@ export function AccountPanel({
   account,
   preview,
   onClose,
+  onBack,
   embedded = false,
 }: {
   account: Account
   preview?: PreviewAuth
   onClose?: () => void
+  onBack?: () => void
   embedded?: boolean
 }) {
   const [localPreview, setLocalPreview] = useState<PreviewUser | null>(null)
@@ -550,6 +555,7 @@ export function AccountPanel({
         onSignIn={handlePreviewSignIn}
         onSignOut={handlePreviewSignOut}
         onClose={onClose}
+        onBack={onBack}
         embedded={embedded}
       />
     )
@@ -557,6 +563,15 @@ export function AccountPanel({
 
   return (
     <section className="accountCard" aria-label="Account and cloud sync">
+      {onBack && (
+        <div className="authNav">
+          <button type="button" className="authBackBtn" onClick={onBack}>
+            <ChevronRight size={16} className="flipLeft" />
+            Settings
+          </button>
+          <span className="authPreviewTag">Connected</span>
+        </div>
+      )}
       <>
         <div className="accountRow">
           {user.photoURL ? (
@@ -612,22 +627,144 @@ export function AccountPanel({
     </section>
   )
 }
+export type SettingsSection = 'home' | 'account' | 'plan'
+export function SettingsPanel({
+  study,
+  light,
+  theme,
+  account,
+  preview,
+  plan,
+  onSelectPlan,
+  onClose,
+  initialSection = 'home',
+}: {
+  study: Study
+  light: boolean
+  theme: (v: boolean) => void
+  account: Account
+  preview: PreviewAuth
+  plan: PlanTier
+  onSelectPlan: (next: PlanTier) => void
+  onClose: () => void
+  initialSection?: SettingsSection
+}) {
+  const [section, setSection] = useState<SettingsSection>(initialSection)
+  const liveUser = account.user
+  const pUser = preview.user
+
+  if (section === 'account') {
+    return (
+      <AccountPanel
+        account={account}
+        preview={preview}
+        onClose={onClose}
+        onBack={() => setSection('home')}
+      />
+    )
+  }
+
+  if (section === 'plan') {
+    return <PlanSheet plan={plan} onSelectPlan={onSelectPlan} onBack={() => setSection('home')} />
+  }
+
+  const displayName = liveUser
+    ? liveUser.displayName || 'RikoWord Learner'
+    : pUser
+      ? pUser.name
+      : 'Sign in to RikoWord'
+  const displaySub = liveUser
+    ? liveUser.email || 'Signed in with Google'
+    : pUser
+      ? `${pUser.contact} · Preview`
+      : 'Google, Phone, or Gmail'
+  const avatarInitial = liveUser
+    ? (liveUser.displayName || liveUser.email || 'R').slice(0, 1).toUpperCase()
+    : pUser?.initials
+
+  return (
+    <div className="settingsSheetBody">
+      <div className="settingsGroup" role="group" aria-label="Account and subscription">
+        <button type="button" className="settingsRow" onClick={() => setSection('account')}>
+          {liveUser?.photoURL ? (
+            <img
+              className="settingsAvatar"
+              src={liveUser.photoURL}
+              alt=""
+              referrerPolicy="no-referrer"
+            />
+          ) : avatarInitial ? (
+            <span className={'settingsAvatar initial ' + (pUser?.method || 'google')} aria-hidden="true">
+              {avatarInitial}
+            </span>
+          ) : (
+            <span className="settingsAvatar placeholder" aria-hidden="true">
+              <UserRound size={19} />
+            </span>
+          )}
+          <span className="settingsRowText">
+            <strong>{displayName}</strong>
+            <small>{displaySub}</small>
+          </span>
+          <span className="settingsRowMeta">
+            {(liveUser || pUser) && <span className="settingsSignedDot" aria-hidden="true" />}
+            <ChevronRight size={17} />
+          </span>
+        </button>
+
+        <button type="button" className="settingsRow" onClick={() => setSection('plan')}>
+          <span
+            className={'settingsAvatar planIcon' + (plan !== 'free' ? ' active' : '')}
+            aria-hidden="true"
+          >
+            <Crown size={18} />
+          </span>
+          <span className="settingsRowText">
+            <strong>RikoWord Plus</strong>
+            <small>
+              {plan === 'free'
+                ? 'Free plan · $4.99/mo or $39.99/yr (7-day trial)'
+                : planLabel(plan)}
+            </small>
+          </span>
+          <span className="settingsRowMeta">
+            <span className={'settingsPlanPill' + (plan !== 'free' ? ' active' : '')}>
+              {plan === 'free' ? 'Free' : 'Plus'}
+            </span>
+            <ChevronRight size={17} />
+          </span>
+        </button>
+      </div>
+
+      <div className="settingsReaderWrap">
+        <small className="settingsSectionLabel">LEARNING & DISPLAY</small>
+        <Reader study={study} light={light} theme={theme} />
+      </div>
+    </div>
+  )
+}
 export function Stats({
   study,
   rank,
   stats,
   account,
   preview,
+  plan,
+  openSettings,
 }: {
   study: Study
   rank: ReactNode
   stats: ReactNode
   account: Account
-  preview?: PreviewAuth
+  preview: PreviewAuth
+  plan: PlanTier
+  openSettings: (section?: SettingsSection) => void
 }) {
   const { streak, data, pack } = study
   const path = position(data)
   const entries = pack.entries.map((_, i) => data.history[token(pack.id, i)]).filter(Boolean)
+  const userName = account.user?.displayName || preview.user?.name
+  const userSub = account.user?.email || preview.user?.contact
   return (
     <>
       <h1>Progress</h1>
@@ -667,7 +804,25 @@ export function Stats({
         </p>
       </div>
       {stats}
-      <AccountPanel account={account} preview={preview} embedded />
+      <button type="button" className="settingsShortcut" onClick={() => openSettings('home')}>
+        <span className="settingsAvatar placeholder" aria-hidden="true">
+          {userName ? (
+            <span className="shortcutInitial">{userName.slice(0, 1).toUpperCase()}</span>
+          ) : (
+            <UserRound size={18} />
+          )}
+        </span>
+        <span className="settingsRowText">
+          <strong>{userName || 'Account & RikoWord Plus'}</strong>
+          <small>{userSub ? `${userSub} · ${planLabel(plan)}` : `${planLabel(plan)} · Manage in Settings`}</small>
+        </span>
+        <span className="settingsRowMeta">
+          <span className={'settingsPlanPill' + (plan !== 'free' ? ' active' : '')}>
+            {plan === 'free' ? 'Settings' : 'Plus'}
+          </span>
+          <ChevronRight size={17} />
+        </span>
+      </button>
     </>
   )
 }

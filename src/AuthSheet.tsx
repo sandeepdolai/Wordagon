@@ -158,12 +158,14 @@ export function AuthSheet({
   onSignIn,
   onSignOut,
   onClose,
+  onBack,
   embedded = false,
 }: {
   user: PreviewUser | null
   onSignIn: (user: PreviewUser) => void
   onSignOut: () => void
   onClose?: () => void
+  onBack?: () => void
   embedded?: boolean
 }) {
   const [step, setStep] = useState<Step>('welcome')
@@ -206,6 +208,15 @@ export function AuthSheet({
   if (user) {
     return (
       <section className={'authShell' + (embedded ? ' embedded' : '')} aria-label="Account profile">
+        {onBack && (
+          <div className="authNav">
+            <button type="button" className="authBackBtn" onClick={onBack}>
+              <ArrowLeft size={16} />
+              Settings
+            </button>
+            <span className="authPreviewTag">UI Preview</span>
+          </div>
+        )}
         <div className="authSignedCard">
           <div className="authSignedTop">
             <span className={'authAvatar ' + user.method} aria-hidden="true">
@@ -263,8 +274,17 @@ export function AuthSheet({
     <section className={'authShell' + (embedded ? ' embedded' : '')} aria-label="Sign in options">
       {step === 'welcome' && (
         <div key="welcome" className="authView">
+          {onBack && (
+            <div className="authNav">
+              <button type="button" className="authBackBtn" onClick={onBack}>
+                <ArrowLeft size={16} />
+                Settings
+              </button>
+              <span className="authPreviewTag">UI Preview</span>
+            </div>
+          )}
           <div className="authHero">
-            {!embedded && (
+            {!embedded && !onBack && (
               <div className="authBrandMark" aria-hidden="true">
                 <Sparkles size={22} />
               </div>
@@ -272,7 +292,7 @@ export function AuthSheet({
             <div className="authHeadline">
               <div className="authTitleRow">
                 <strong>Save your progress</strong>
-                <span className="authPreviewTag">UI Preview</span>
+                {!onBack && <span className="authPreviewTag">UI Preview</span>}
               </div>
               <p>Keep your words, streaks, and mastered cards in sync across devices.</p>
             </div>
