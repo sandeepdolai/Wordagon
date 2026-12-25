@@ -21,8 +21,9 @@ import {
   Moon,
   Target,
   Clock3,
-  UsersRound,
 } from 'lucide-react'
+import { Lobby, OnlineGame } from './Multiplayer'
+import { invite, saved, type Session } from './online'
 import { Badge } from './Badge'
 import { Game, Review } from './Game'
 import {
@@ -125,7 +126,7 @@ const links = [
 const modes = [
   ['Bot Battle', '3 opponents', Robot],
   ['Speed Run', '60 seconds', Zap],
-  ['Multiplayer', 'Play together', Swords],
+  ['Multiplayer', 'Play online', Swords],
   ['Memory', 'Your vocabulary', Brain],
 ] as const
 function winner(r: Summary) {
@@ -135,14 +136,32 @@ function winner(r: Summary) {
 }
 function App() {
   const [p, update] = useState(load)
+  const [match, setMatch] = useState<Session | null>(saved)
   const [screen, go] = useState<Screen>(() =>
-    location.hash === '#leaderboard' ? 'Leaders' : 'Home',
+    invite() || location.hash === '#multiplayer' || saved()
+      ? 'Multiplayer'
+      : location.hash === '#leaderboard'
+        ? 'Leaders'
+        : 'Home',
   )
   useEffect(() => {
-    const target = screen === 'Leaders' ? '#leaderboard' : ''
-    if (location.hash !== target && (!location.hash || location.hash === '#leaderboard'))
+    const target =
+      screen === 'Leaders'
+        ? '#leaderboard'
+        : screen === 'Multiplayer'
+          ? invite() && !match
+            ? location.hash
+            : '#multiplayer'
+          : ''
+    if (
+      location.hash !== target &&
+      (!location.hash ||
+        !!invite() ||
+        location.hash === '#multiplayer' ||
+        location.hash === '#leaderboard')
+    )
       history.replaceState(null, '', location.pathname + location.search + target)
-  }, [screen])
+  }, [screen, match])
   const [game, start] = useState<Run | null>(null)
   const [result, setResult] = useState<Summary | null>(null)
   const [review, openReview] = useState<Word | null>(null)
@@ -178,7 +197,7 @@ function App() {
       const id = setInterval(() => setNow(Date.now()), 15000)
       return () => clearInterval(id)
     }
-  }, [screen, game, review])
+  }, [screen, game, review, match])
   function play(mode: Mode, replay = false) {
     let deck = words.slice(0, pageSize),
       offset = 0
@@ -192,18 +211,14 @@ function App() {
       if (!deck.length) return play('Journey')
     } else {
       deck = shuffled(words)
-        .slice(
-          0,
-          mode === 'Speed Run' ? words.length : mode === 'Multiplayer' ? pageSize * 2 : pageSize,
-        )
+        .slice(0, mode === 'Speed Run' ? words.length : pageSize)
         .map((w) => ({ ...w, gap: Math.floor(Math.random() * w.text.length) }))
     }
-    if (screen === 'Results')
-      go(mode === 'Bot Battle' ? 'Battle' : mode === 'Multiplayer' ? 'Multiplayer' : 'Home')
+    if (screen === 'Results') go(mode === 'Bot Battle' ? 'Battle' : 'Home')
     start({ mode, deck, offset, seconds: p.seconds, opponent: p.opponent })
   }
   function record(w: Word, position: number) {
-    if (!game || game.mode === 'Multiplayer') return
+    if (!game) return
     update((old) => ({
       ...old,
       seen: old.seen.includes(w.text) ? old.seen : [...old.seen, w.text],
@@ -232,6 +247,7 @@ function App() {
     openReview(null)
   }
   // Keep the game outside the shell so the global nav never covers the keys.
+  if (match) return <OnlineGame session={match} close={() => setMatch(null)} />
   if (game) return <Game run={game} record={record} close={() => start(null)} finish={finish} />
   if (review)
     return (
@@ -330,79 +346,75 @@ function App() {
     </div>
   )
   const multi = screen === 'Multiplayer'
-  const battle = (
+  const timer = (
+    <section className="panel time-options">
+      <div>
+        <b>Time per word</b>
+        <strong>{p.seconds}s</strong>
+      </div>
+      <div className="presets">
+        {[3, 5, 10, 15, 20, 30].map((time) => (
+          <button
+            type="button"
+            key={time}
+            aria-pressed={p.seconds === time}
+            onClick={() => tweak({ seconds: time })}
+          >
+            {time}s
+          </button>
+        ))}
+      </div>
+      <label>
+        Custom time
+        <input
+          type="range"
+          min="2"
+          max="60"
+          value={p.seconds}
+          onChange={(e) => tweak({ seconds: +e.target.value })}
+        />
+      </label>
+      <p>
+        {multi
+          ? '10 words. One guess per word. Your timer resets after each answer.'
+          : 'Each word gets a fresh timer. The highest score wins. Speed breaks a tie.'}
+      </p>
+    </section>
+  )
+  const battle = multi ? (
+    <Lobby seconds={p.seconds} timer={timer} open={setMatch} />
+  ) : (
     <>
-      <h1>{multi ? 'Multiplayer' : 'Bot Battle'}</h1>
-      {multi ? (
-        <section className="panel info">
-          <UsersRound />
-          <h2>Two players, one screen</h2>
-          <p>Take turns on one keyboard. Each player gets 10 different words.</p>
-          <p>
-            Player 1 goes first. Pass the device after each word. The timer waits until the next
-            player is ready.
-          </p>
-        </section>
-      ) : (
-        <div className="list opponents">
-          {bots.map((b, i) => {
-            const Symbol = [Smile, Bot, Crown][i]
-            return (
-              <button
-                className="row"
-                key={b.name}
-                aria-pressed={p.opponent === i}
-                onClick={() => tweak({ opponent: i })}
-              >
-                <div className={'avatar bot' + i}>
-                  <Symbol size={25} />
-                </div>
-                <div>
-                  <b>{b.name}</b>
-                  <span>{b.skill}</span>
-                </div>
-                <div className="radio">{i === p.opponent && <Check size={15} />}</div>
-              </button>
-            )
-          })}
-        </div>
-      )}
-      <section className="panel time-options">
-        <div>
-          <b>Time per word</b>
-          <strong>{p.seconds}s</strong>
-        </div>
-        <div className="presets">
-          {[3, 5, 10, 15, 20, 30].map((time) => (
+      <h1>Bot Battle</h1>
+      <div className="list opponents">
+        {bots.map((b, i) => {
+          const Symbol = [Smile, Bot, Crown][i]
+          return (
             <button
-              key={time}
-              aria-pressed={p.seconds === time}
-              onClick={() => tweak({ seconds: time })}
+              className="row"
+              key={b.name}
+              aria-pressed={p.opponent === i}
+              onClick={() => tweak({ opponent: i })}
             >
-              {time}s
+              <div className={'avatar bot' + i}>
+                <Symbol size={25} />
+              </div>
+              <div>
+                <b>{b.name}</b>
+                <span>{b.skill}</span>
+              </div>
+              <div className="radio">{i === p.opponent && <Check size={15} />}</div>
             </button>
-          ))}
-        </div>
-        <label>
-          Custom time
-          <input
-            type="range"
-            min="2"
-            max="60"
-            value={p.seconds}
-            onChange={(e) => tweak({ seconds: +e.target.value })}
-          />
-        </label>
-        <p>Each word gets a fresh timer. The highest score wins. Speed breaks a tie.</p>
-      </section>
-      <button className="primary" onClick={() => play(multi ? 'Multiplayer' : 'Bot Battle')}>
+          )
+        })}
+      </div>
+      {timer}
+      <button className="primary" onClick={() => play('Bot Battle')}>
         Start battle <ArrowRight size={18} />
       </button>
-      {!multi && (
-        <button className="plain" onClick={() => go('Multiplayer')}>
-          Play with a friend <ChevronRight size={16} />
-        </button>
-      )}
+      <button className="plain" onClick={() => go('Multiplayer')}>
+        Play with a friend <ChevronRight size={16} />
+      </button>
     </>
   )
   const rankList = (
@@ -581,21 +593,16 @@ function App() {
     </>
   )
   function results(r: Summary) {
-    const duel = r.mode === 'Multiplayer',
-      speed = r.mode === 'Speed Run',
+    const speed = r.mode === 'Speed Run',
       journey = r.mode === 'Journey'
     const win = winner(r),
       op = r.opponent
     const title = op
       ? win === 0
         ? 'Draw'
-        : duel
-          ? win > 0
-            ? 'Player 1 wins'
-            : 'Player 2 wins'
-          : win > 0
-            ? 'Victory!'
-            : op.name + ' wins'
+        : win > 0
+          ? 'Victory!'
+          : op.name + ' wins'
       : speed
         ? 'Time’s up!'
         : journey
@@ -612,16 +619,14 @@ function App() {
         )}
         <h1>{title}</h1>
         <h2>
-          {duel
-            ? 'Final scores'
-            : speed
-              ? r.correct + (r.correct === 1 ? ' word' : ' words')
-              : r.correct + '/' + r.total + ' correct'}
+          {speed
+            ? r.correct + (r.correct === 1 ? ' word' : ' words')
+            : r.correct + '/' + r.total + ' correct'}
         </h2>
         {op ? (
           <div className="stats">
             {[
-              [duel ? 'Player 1' : 'You', r.correct, r.time],
+              ['You', r.correct, r.time],
               [op.name, op.correct, op.time],
             ].map(([name, hits, time]) => (
               <div className="panel" key={name}>
@@ -639,11 +644,9 @@ function App() {
         <button className="primary" onClick={() => play(r.mode)}>
           {op ? 'Rematch' : journey && !complete ? 'Next level' : 'Play again'}
         </button>
-        {!duel && (
-          <button className="plain" onClick={() => go('Leaders')}>
-            <ChartNoAxesColumn size={18} /> Weekly leaderboard
-          </button>
-        )}
+        <button className="plain" onClick={() => go('Leaders')}>
+          <ChartNoAxesColumn size={18} /> Weekly leaderboard
+        </button>
         <button className="plain" onClick={() => go('Home')}>
           Back to home
         </button>

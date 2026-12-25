@@ -1020,30 +1020,3 @@ h2 {
     min-height: 36px;
   }
 }
-
-.scoreboard {
-  padding: 5px;
-  gap: 4px;
-}
-.scoreboard > div {
-  color: var(--muted);
-  padding: 8px;
-  border-radius: 12px;
-}
-.scoreboard > div[aria-current] {
-  color: var(--text);
-  background: var(--key);
-}
-.scoreboard > div b {
-  font-size: 18px;
-  line-height: 22px;
-}
-.pass-turn {
-  align-items: center;
-  min-height: 240px;
-  grid-column: 1/-1;
-}
-.pass-turn .primary {
-  margin-top: 16px;
-  max-width: 300px;
-}

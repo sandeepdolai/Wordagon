@@ -1,0 +1,226 @@
+.online-icon {
+  background: #4785ff20;
+  color: var(--accent);
+}
+.online-icon.icon-1 {
+  background: #b287ff23;
+  color: #c69cfd;
+}
+.online-icon.icon-2 {
+  background: #35c9941f;
+  color: var(--positive);
+}
+.light .online-icon.icon-1 {
+  color: #7737cc;
+}
+.match-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.match-form .time-options,
+.join-panel {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  justify-content: center;
+}
+.join-panel {
+  padding: 22px;
+}
+.join-panel input,
+.invite-code input {
+  width: 100%;
+  border-radius: 12px;
+  background: var(--key);
+  border: 1px solid var(--line);
+  padding: 14px;
+  font-size: 16px;
+}
+.join-panel input {
+  letter-spacing: 0.2em;
+  font-size: 24px;
+  font-weight: 750;
+  text-align: center;
+}
+.match-form .match-error,
+.network-hint {
+  color: var(--negative);
+}
+.match-stage {
+  width: min(100%, 416px);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+.match-stage p {
+  font-size: 16px;
+  font-weight: 500;
+  text-wrap: balance;
+}
+.match-stage h1 {
+  letter-spacing: -0.035em;
+  font-size: clamp(26px, 6.9vw, 35px);
+}
+.match-stage .primary {
+  min-height: 52px;
+}
+.match-stage .plain {
+  color: var(--muted);
+}
+.match-rules {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 15px;
+}
+.pair {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  margin: 0 0 12px;
+  color: var(--muted);
+}
+.pair span {
+  border-radius: 50%;
+  width: 78px;
+  height: 78px;
+  color: white;
+  background: linear-gradient(140deg, #629cff, #1954e1);
+  display: grid;
+  place-items: center;
+  box-shadow: 0 0 0 7px #387bf119;
+}
+.pair span:last-child {
+  font-size: 30px;
+  background: var(--panel);
+  color: var(--muted);
+  box-shadow: 0 0 0 7px var(--line);
+}
+.pair.found span:last-child {
+  color: white;
+  background: linear-gradient(140deg, #ff8786, #d34461);
+  box-shadow: 0 0 0 7px #e3325419;
+}
+.invite-code {
+  display: grid;
+  padding: 22px;
+  gap: 10px;
+  width: 100%;
+  margin: 4px 0;
+}
+.invite-code strong {
+  letter-spacing: 0.14em;
+  font-size: clamp(30px, 8vw, 40px);
+  line-height: 1.3;
+  user-select: all;
+  margin-bottom: 10px;
+}
+.invite-code small {
+  letter-spacing: 0.08em;
+}
+.match-pulse::before {
+  content: '';
+  display: inline-block;
+  border-radius: 50%;
+  background: var(--accent);
+  width: 8px;
+  height: 8px;
+  margin-right: 9px;
+  vertical-align: 2px;
+}
+.count-number {
+  font-size: 94px;
+  line-height: 1.16;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.match-cover {
+  position: fixed;
+  inset: 0;
+  background: #000a;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+}
+.match-cover .info {
+  max-width: 370px;
+}
+.online-game .timer {
+  font-variant-numeric: tabular-nums;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pair:not(.found) span:last-child,
+  .match-pulse::before {
+    animation: look 1.4s ease-in-out infinite alternate;
+  }
+  .count-number {
+    animation: pop 0.28s ease-out;
+  }
+  @keyframes look {
+    to {
+      opacity: 0.6;
+      transform: scale(0.93);
+    }
+  }
+}
+@media (min-width: 840px) {
+  .online-modes {
+    grid-row: auto;
+  }
+  .match-form {
+    grid-column: 2;
+  }
+}
+@media (max-width: 839px) {
+  .multiplayer-page {
+    gap: 12px;
+  }
+  .multiplayer-page .row {
+    padding-block: 10px;
+  }
+  .match-form,
+  .match-form .time-options {
+    gap: 12px;
+  }
+  .match-form .time-options {
+    padding: 16px;
+  }
+}
+@media (max-height: 700px) and (max-width: 839px) {
+  .multiplayer-page .row {
+    padding-block: 7px;
+  }
+  .multiplayer-page h1 {
+    font-size: 27px;
+  }
+  .multiplayer-page,
+  .match-form,
+  .match-form .time-options,
+  .online-modes {
+    gap: 8px;
+  }
+  .multiplayer-page .time-options {
+    padding: 12px;
+  }
+  .multiplayer-page .row b {
+    font-size: 16px;
+    line-height: 20px;
+  }
+  .multiplayer-page .time-options p {
+    font-size: 13px;
+  }
+  .match-stage {
+    gap: 12px;
+  }
+  .pair span {
+    width: 60px;
+    height: 60px;
+  }
+}

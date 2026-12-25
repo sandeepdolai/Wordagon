@@ -272,8 +272,7 @@
   .profile {
     margin-bottom: 8px;
   }
-  .opponents,
-  .multiplayer-page .info {
+  .opponents {
     grid-column: 1;
     grid-row: span 2;
   }
@@ -311,14 +310,6 @@
   }
   .battle-page .plain {
     grid-column: 2;
-  }
-  .multiplayer-page .info {
-    justify-content: center;
-    gap: 19px;
-  }
-  .multiplayer-page .info > svg {
-    width: 44px;
-    height: 44px;
   }
   .profile {
     flex-direction: row;
@@ -769,23 +760,5 @@
   }
   .board .wait {
     grid-column: 1/-1;
-  }
-}
-
-@media (min-width: 840px) {
-  .game .scoreboard {
-    padding: 6px;
-  }
-  .game .scoreboard > div {
-    justify-content: center;
-    padding: 12px;
-  }
-}
-@media (min-width: 640px) and (max-height: 525px) {
-  .game .scoreboard > div {
-    padding: 3px;
-  }
-  .game .pass-turn {
-    min-height: 160px;
   }
 }
