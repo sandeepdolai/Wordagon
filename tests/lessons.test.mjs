@@ -8,7 +8,7 @@ const server = await createServer({
   optimizeDeps: { noDiscovery: true },
 })
 after(async () => server.close())
-const { packs, deckFor, concepts, roman, kana } = await server.ssrLoadModule('/src/lessons.ts')
+const { packs, deckFor, concepts, roman, kana, charts } = await server.ssrLoadModule('/src/lessons.ts')
 const { answered, nextCard, token, puzzle } = await server.ssrLoadModule('/src/study.ts')
 const { migrate, defaults, position, completeWord, dueReviews } =
   await server.ssrLoadModule('/src/study.ts')
@@ -109,4 +109,26 @@ test('Meaning quizzes only sample the current language deck', () => {
       assert.ok(p.entries[i].every(Boolean))
     }
   }
+})
+test('All six languages define two valid chart tabs with readings', () => {
+  for (const pack of packs) {
+    const pair = charts[pack.id]
+    assert.ok(pair, 'Missing chart for ' + pack.id)
+    assert.equal(pair.length, 2)
+    for (const [label, cells] of pair) {
+      assert.ok(label.length > 0 && label.length <= 10, 'Unexpected tab label: ' + label)
+      const active = cells.filter((cell) => cell !== null)
+      assert.ok(active.length >= 15)
+      for (const [char, reading, say] of active) {
+        assert.ok(char.length > 0)
+        assert.ok(reading.length > 0)
+        if (say !== undefined) assert.ok(say.length > 0)
+      }
+    }
+  }
+  assert.equal(charts.ja[0][1].length, kana.length)
+  assert.equal(charts.ja[1][1][0][0], 'ア')
+  assert.ok(charts.ko[1][1].some((cell) => cell?.[0] === '가' && cell?.[1] === 'ga'))
+  assert.ok(charts.es[0][1].some((cell) => cell?.[0] === 'Ñ'))
+  assert.ok(charts.de[0][1].some((cell) => cell?.[0] === 'ß'))
 })

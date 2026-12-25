@@ -476,7 +476,7 @@ function App() {
           <Chart
             study={study}
             practice={() => {
-              study.patch({ lang: 'ja', mode: 'Flashcards' })
+              study.patch({ mode: 'Flashcards' })
               navigate('Learn')
             }}
           />
@@ -520,9 +520,10 @@ function App() {
           ) : sheet === 'Language' ? (
             <Dial
               study={study}
+              action={screen === 'Chart' ? (name) => name + ' chart' : undefined}
               done={() => {
                 close()
-                navigate('Learn')
+                if (screen !== 'Chart') navigate('Learn')
               }}
             />
           ) : (

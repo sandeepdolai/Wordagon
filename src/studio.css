@@ -944,6 +944,11 @@ dialog::backdrop {
   align-items: center;
   gap: 12px;
 }
+.menuRow b {
+  min-width: 24px;
+  text-align: center;
+  font-size: 18px;
+}
 .chartPage {
   width: min(100%, 570px);
   margin: auto;
@@ -956,17 +961,28 @@ dialog::backdrop {
 }
 .characters button {
   flex-direction: column;
-  gap: 0;
+  gap: 2px;
+  min-width: 0;
+  padding: 6px 2px;
+  border-radius: 16px;
   font-size: calc(29px * var(--scale));
   font-weight: 450;
   line-height: 1.25;
   min-height: 74px;
+}
+.characters button.wide {
+  font-size: calc(23px * var(--scale));
 }
 .characters button:hover {
   background: var(--panel);
 }
 .characters small {
   font-weight: 450;
+  font-size: clamp(11px, 3vw, 13px);
+  color: var(--muted);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  line-height: 1.15;
 }
 .chartTools {
   display: flex;

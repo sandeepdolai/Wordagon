@@ -20,7 +20,7 @@ import {
   Zap,
   ArrowRight,
 } from 'lucide-react'
-import { packs, concepts, levels, kana, roman } from './lessons'
+import { packs, concepts, levels, charts } from './lessons'
 import { dueReviews, position, token, type Study } from './study'
 import { Artwork } from './Artwork'
 
@@ -159,7 +159,15 @@ export function Reader({
     </>
   )
 }
-export function Dial({ study, done }: { study: Study; done: () => void }) {
+export function Dial({
+  study,
+  done,
+  action = (name: string) => 'Learn ' + name,
+}: {
+  study: Study
+  done: () => void
+  action?: (englishName: string) => string
+}) {
   const { pack, patch } = study
   const [pos, set] = useState(() => packs.indexOf(pack))
   const position = useRef(pos)
@@ -317,40 +325,52 @@ export function Dial({ study, done }: { study: Study; done: () => void }) {
         })}
       </div>
       <button className="ink learnLanguage" onClick={select}>
-        <span key={packs[index].id}>Learn {packs[index].englishName}</span>
+        <span key={packs[index].id}>{action(packs[index].englishName)}</span>
         <ArrowRight size={18} />
       </button>
     </>
   )
 }
 export function Chart({ study, practice }: { study: Study; practice: () => void }) {
-  const { data, patch, speak } = study
+  const { data, pack, patch, speak } = study
+  const [tabsByLang, setTabsByLang] = useState<Record<string, number>>({})
+  const tabs = charts[pack.id]
+  const activeTab = pack.id === 'ja' ? Number(data.katakana) : tabsByLang[pack.id] || 0
+  const [, cells] = tabs[activeTab]
   return (
     <div className="chart">
-      <div className="characters" lang="ja">
-        {Array.from(kana).map((k, i) => {
-          if (k === ' ') return <span key={i} />
-          const char = data.katakana ? String.fromCodePoint(k.codePointAt(0)! + 96) : k
+      <div className="characters" lang={pack.id}>
+        {cells.map((cell, i) => {
+          if (!cell) return <span key={i} />
+          const [char, reading, say] = cell
           return (
-            <button key={i} onClick={() => speak(char, 'ja')}>
+            <button
+              key={char + i}
+              className={char.length > 1 ? 'wide' : undefined}
+              onClick={() => speak(say || char, pack.id)}
+            >
               {char}
-              <small style={{ visibility: data.readings ? 'visible' : 'hidden' }}>{roman[i]}</small>
+              <small style={{ visibility: data.readings ? 'visible' : 'hidden' }}>{reading}</small>
             </button>
           )
         })}
       </div>
       <div className="chartTools">
-        <button className="orb" aria-label="Practice Japanese" onClick={practice}>
+        <button className="orb" aria-label={'Practice ' + pack.englishName} onClick={practice}>
           <Gamepad2 size={21} />
         </button>
         <div className="segments">
-          {['Hiragana', 'Katakana'].map((k, i) => (
+          {tabs.map(([name], i) => (
             <button
-              key={k}
-              aria-pressed={data.katakana === !!i}
-              onClick={() => patch({ katakana: !!i })}
+              key={name}
+              aria-pressed={activeTab === i}
+              onClick={() =>
+                pack.id === 'ja'
+                  ? patch({ katakana: !!i })
+                  : setTabsByLang((prev) => ({ ...prev, [pack.id]: i }))
+              }
             >
-              {k}
+              {name}
             </button>
           ))}
         </div>
@@ -399,7 +419,10 @@ export function Library({
     <>
       <h1>Library</h1>
       <button className="menuRow" onClick={chart}>
-        <b lang="ja">あ</b> Kana chart <ChevronRight />
+        <b lang={pack.id} style={{ color: pack.color }}>
+          {pack.glyph}
+        </b>{' '}
+        {pack.id === 'ja' ? 'Kana chart' : pack.englishName + ' chart'} <ChevronRight />
       </button>
       <label className="searchWords">
         <Search size={19} />
