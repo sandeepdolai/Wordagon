@@ -19,10 +19,20 @@ import {
   Users,
   Zap,
   ArrowRight,
+  LogOut,
+  RefreshCw,
 } from 'lucide-react'
 import { packs, concepts, levels, charts } from './lessons'
 import { dueReviews, position, token, type Study } from './study'
 import { Artwork } from './Artwork'
+import type { Account } from './cloud'
+import { AuthSheet, type PreviewUser } from './AuthSheet'
+
+export interface PreviewAuth {
+  user: PreviewUser | null
+  onSignIn: (user: PreviewUser) => void
+  onSignOut: () => void
+}
 
 export function Sheet({
   title,
@@ -515,15 +525,105 @@ export function Library({
     </>
   )
 }
+export function AccountPanel({
+  account,
+  preview,
+  onClose,
+  embedded = false,
+}: {
+  account: Account
+  preview?: PreviewAuth
+  onClose?: () => void
+  embedded?: boolean
+}) {
+  const [localPreview, setLocalPreview] = useState<PreviewUser | null>(null)
+  const { user, busy, syncState, authError, signOut, syncNow } = account
+  const initial = (user?.displayName || user?.email || 'R').slice(0, 1).toUpperCase()
+  const activePreview = preview ? preview.user : localPreview
+  const handlePreviewSignIn = preview ? preview.onSignIn : setLocalPreview
+  const handlePreviewSignOut = preview ? preview.onSignOut : () => setLocalPreview(null)
+
+  if (!user) {
+    return (
+      <AuthSheet
+        user={activePreview}
+        onSignIn={handlePreviewSignIn}
+        onSignOut={handlePreviewSignOut}
+        onClose={onClose}
+        embedded={embedded}
+      />
+    )
+  }
+
+  return (
+    <section className="accountCard" aria-label="Account and cloud sync">
+      <>
+        <div className="accountRow">
+          {user.photoURL ? (
+            <img
+              className="accountAvatar"
+              src={user.photoURL}
+              alt=""
+              referrerPolicy="no-referrer"
+            />
+          ) : (
+            <span className="accountAvatar fallback" aria-hidden="true">
+              {initial}
+            </span>
+          )}
+          <div className="accountInfo">
+            <strong>{user.displayName || 'RikoWord Learner'}</strong>
+            <span>{user.email || 'Signed in with Google'}</span>
+            <small className={'syncTag ' + syncState}>
+              {syncState === 'syncing'
+                ? 'Syncing progress…'
+                : syncState === 'error'
+                  ? 'Sync paused'
+                  : 'Synced across devices'}
+            </small>
+          </div>
+        </div>
+        <div className="accountActions">
+          <button
+            type="button"
+            className="secondaryBtn"
+            disabled={busy || syncState === 'syncing'}
+            onClick={() => void syncNow()}
+          >
+            <RefreshCw size={16} />
+            Sync now
+          </button>
+          <button
+            type="button"
+            className="secondaryBtn"
+            disabled={busy}
+            onClick={() => void signOut()}
+          >
+            <LogOut size={16} />
+            Sign out
+          </button>
+        </div>
+      </>
+      {authError && (
+        <p role="alert" className="authAlert">
+          {authError}
+        </p>
+      )}
+    </section>
+  )
+}
 export function Stats({
   study,
   rank,
   stats,
+  account,
+  preview,
 }: {
   study: Study
-
   rank: ReactNode
   stats: ReactNode
+  account: Account
+  preview?: PreviewAuth
 }) {
   const { streak, data, pack } = study
   const path = position(data)
@@ -567,7 +667,7 @@ export function Stats({
         </p>
       </div>
       {stats}
-      <p>Progress is saved in this browser on this device.</p>
+      <AccountPanel account={account} preview={preview} embedded />
     </>
   )
 }

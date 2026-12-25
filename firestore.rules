@@ -1,0 +1,98 @@
+rules_version = '2';
+
+// Assumed Data Model:
+//   Collection learners (ID: userId == request.auth.uid)
+//     fields:
+//       ownerId: string (required, immutable, == request.auth.uid, length 1..128)
+//       displayName: string (required, length <= 100)
+//       study: map (required, exact keys: mode, path, feedback, lang, level, size, audio, voice, stars, history, days, readings, katakana)
+//       stats: map (required, exact keys: best, matches, wins, seconds, opponent, light)
+//       updatedAt: timestamp (required)
+//
+// Access Matrix:
+//   Collection learners ->
+//     get: owner only (request.auth.uid == userId);
+//     list: owner only (resource.data.ownerId == request.auth.uid);
+//     create: owner only (userId == request.auth.uid && request.resource.data.ownerId == userId);
+//     update: owner only (immutable ownerId, schema + bounds validated);
+//     delete: owner only;
+//   All other paths -> denied by default.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidStudy(study) {
+      return study is map
+        && study.keys().hasAll([
+          'mode', 'path', 'feedback', 'lang', 'level', 'size',
+          'audio', 'voice', 'stars', 'history', 'days', 'readings', 'katakana'
+        ])
+        && study.keys().hasOnly([
+          'mode', 'path', 'feedback', 'lang', 'level', 'size',
+          'audio', 'voice', 'stars', 'history', 'days', 'readings', 'katakana'
+        ])
+        && study.mode in ['Flashcards', 'Journey']
+        && study.path is map && study.path.size() <= 20
+        && study.feedback is bool
+        && study.lang is string && study.lang.size() > 0 && study.lang.size() <= 12
+        && study.level is number && study.level >= 0 && study.level <= 2
+        && study.size is number && study.size >= 50 && study.size <= 200
+        && study.audio is bool
+        && study.voice is map && study.voice.size() <= 20
+        && study.stars is list && study.stars.size() <= 500
+        && study.history is map && study.history.size() <= 2000
+        && study.days is list && study.days.size() <= 3650
+        && study.readings is bool
+        && study.katakana is bool;
+    }
+
+    function isValidStats(stats) {
+      return stats is map
+        && stats.keys().hasAll(['best', 'matches', 'wins', 'seconds', 'opponent', 'light'])
+        && stats.keys().hasOnly(['best', 'matches', 'wins', 'seconds', 'opponent', 'light'])
+        && stats.best is number && stats.best >= 0 && stats.best <= 100000
+        && stats.matches is number && stats.matches >= 0 && stats.matches <= 1000000
+        && stats.wins is number && stats.wins >= 0 && stats.wins <= 1000000
+        && stats.seconds is number && stats.seconds >= 2 && stats.seconds <= 60
+        && stats.opponent is number && stats.opponent >= 0 && stats.opponent <= 2
+        && stats.light is bool;
+    }
+
+    function isValidLearner(data) {
+      return data.keys().hasAll(['ownerId', 'displayName', 'study', 'stats', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'displayName', 'study', 'stats', 'updatedAt'])
+        && data.ownerId is string && data.ownerId.size() > 0 && data.ownerId.size() <= 128
+        && data.displayName is string && data.displayName.size() <= 100
+        && isValidStudy(data.study)
+        && isValidStats(data.stats)
+        && data.updatedAt is timestamp;
+    }
+
+    match /learners/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+      allow create: if isOwner(userId)
+        && request.resource.data.ownerId == userId
+        && isValidLearner(request.resource.data);
+      allow update: if isOwner(userId)
+        && areImmutableFieldsUnchanged(['ownerId'])
+        && isValidLearner(request.resource.data);
+      allow delete: if isOwner(userId);
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

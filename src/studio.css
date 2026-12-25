@@ -1161,6 +1161,13 @@ dialog::backdrop {
   .studio .language svg:first-child {
     display: none;
   }
+  .studio header .orb {
+    width: 38px;
+    height: 38px;
+  }
+  .studio header .language {
+    height: 38px;
+  }
   .paper {
     padding-inline: 14px;
   }
@@ -1462,3 +1469,559 @@ body {
 .steps .retry {
   background: var(--tomato);
 }
+.accountOrb {
+  position: relative;
+  padding: 0;
+}
+.accountOrb img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.syncDot {
+  position: absolute;
+  right: 1px;
+  bottom: 1px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--grass);
+  border: 2px solid var(--panel);
+}
+.accountCard {
+  display: grid;
+  gap: 14px;
+  border-radius: 22px;
+  background: var(--panel);
+  padding: 18px 20px;
+  grid-column: 1 / -1;
+}
+.paper .accountCard {
+  background: var(--panel);
+  box-shadow: var(--lift);
+  margin-top: 14px;
+}
+.accountRow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.accountAvatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex: none;
+}
+.accountAvatar.fallback {
+  display: grid;
+  place-items: center;
+  background: var(--key);
+  color: var(--sky);
+  font-size: 19px;
+  font-weight: 700;
+}
+.accountInfo {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.accountInfo strong {
+  font-size: 17px;
+  overflow-wrap: anywhere;
+}
+.accountInfo span {
+  font-size: 14px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.syncTag {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--positive);
+}
+.syncTag.syncing {
+  color: var(--sky);
+}
+.syncTag.error {
+  color: var(--negative);
+}
+.accountActions {
+  display: flex;
+  gap: 10px;
+}
+.secondaryBtn {
+  flex: 1 1 120px;
+  min-height: 44px;
+  border-radius: 50px;
+  background: var(--key);
+  font-size: 14px;
+  font-weight: 600;
+  padding: 0 12px;
+  white-space: nowrap;
+}
+.googleBtn {
+  gap: 10px;
+  min-height: 48px;
+}
+.openBrowserLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  border-radius: 50px;
+  background: var(--key);
+  color: var(--sky);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  padding: 0 16px;
+}
+.authAlert {
+  color: var(--negative);
+  font-size: 14px;
+}
+.accountOrbInitial {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--sky);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1;
+}
+.authShell {
+  display: grid;
+  gap: 14px;
+  margin-top: 10px;
+}
+.authShell.embedded {
+  margin-top: 0;
+  grid-column: 1 / -1;
+  border-radius: 22px;
+  background: var(--panel);
+  padding: 18px;
+}
+.authView {
+  display: grid;
+  gap: 14px;
+  animation: authEnter 0.34s var(--spring);
+}
+@keyframes authEnter {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+.authHero {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+.authBrandMark {
+  width: 46px;
+  height: 46px;
+  border-radius: 15px;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--sky) 16%, var(--key));
+  color: var(--sky);
+}
+.authHeadline {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+}
+.authTitleRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.authTitleRow strong {
+  font-size: calc(20px * var(--scale));
+  letter-spacing: -0.35px;
+}
+.authHeadline p,
+.authStepHead p {
+  font-size: calc(14px * var(--scale));
+  line-height: 1.4;
+  color: var(--muted);
+}
+.authPreviewTag {
+  flex: none;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--key);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+}
+.authStack {
+  display: grid;
+  gap: 10px;
+}
+.authPrimary,
+.authBtn,
+.authMethodBtn {
+  width: 100%;
+  min-height: 50px;
+  border-radius: 999px;
+  padding: 0 18px;
+  font-size: calc(16px * var(--scale));
+  font-weight: 650;
+}
+.authBtn.googlePrimary {
+  gap: 10px;
+}
+.authMethodBtn {
+  justify-content: flex-start;
+  background: var(--key);
+  gap: 12px;
+  padding: 0 14px 0 10px;
+}
+.authIconChip {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--panel);
+  flex: none;
+}
+.authIconChip.phone {
+  color: var(--sky);
+}
+.authMethodLabel {
+  flex: 1;
+  text-align: left;
+}
+.authChevron {
+  color: var(--muted);
+  flex: none;
+}
+.authGuestBtn {
+  justify-self: center;
+  min-height: 38px;
+  padding: 0 16px;
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+.authNav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.authBackBtn {
+  min-height: 34px;
+  padding: 0 10px 0 6px;
+  border-radius: 999px;
+  background: var(--key);
+  font-size: 13px;
+  font-weight: 650;
+  gap: 5px;
+}
+.authStepHead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.authStepHead > div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.authStepHead strong {
+  font-size: calc(18px * var(--scale));
+}
+.authStepBadge {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  background: var(--key);
+  flex: none;
+}
+.authStepBadge.phone {
+  color: var(--sky);
+}
+.authStepBadge.verify {
+  color: var(--positive);
+}
+.authPickerList {
+  display: grid;
+  border-radius: 20px;
+  background: var(--key);
+  overflow: hidden;
+}
+.authPickerRow {
+  width: 100%;
+  justify-content: flex-start;
+  border-radius: 0;
+  padding: 13px 14px;
+  gap: 12px;
+  text-align: left;
+}
+.authPickerRow + .authPickerRow {
+  border-top: 1px solid var(--edge);
+}
+.authPickerAvatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--sky);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  flex: none;
+}
+.authPickerAvatar.outline {
+  background: var(--panel);
+  color: var(--text);
+}
+.authPickerInfo {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+  flex: 1;
+}
+.authPickerInfo b {
+  font-size: 15px;
+}
+.authPickerInfo small {
+  font-size: 13px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.authFieldBlock {
+  display: grid;
+  gap: 6px;
+}
+.authPhoneBox,
+.authInputBox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 0 10px 0 14px;
+  border-radius: 18px;
+  background: var(--key);
+  border: 1.5px solid transparent;
+  transition:
+    border-color 0.16s,
+    background-color 0.16s;
+}
+.authPhoneBox:focus-within,
+.authInputBox:focus-within {
+  border-color: var(--sky);
+  background: var(--panel);
+}
+.authPhoneBox input,
+.authInputBox input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font-size: calc(16px * var(--scale));
+  font-weight: 600;
+}
+.countryWrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 15px;
+  font-weight: 700;
+  flex: none;
+  padding: 6px 4px;
+  cursor: pointer;
+}
+.countryWrap select {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  cursor: pointer;
+}
+.phoneDivider {
+  width: 1px;
+  height: 22px;
+  background: var(--edge);
+  flex: none;
+}
+.authInputIcon {
+  color: var(--muted);
+  flex: none;
+}
+.authQuickChip {
+  flex: none;
+  min-height: 30px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--sky);
+  font-size: 12px;
+  font-weight: 700;
+}
+.authFieldError {
+  color: var(--negative);
+  font-size: 13px;
+  font-weight: 600;
+  padding-left: 4px;
+}
+.otpRow {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+.otpBox {
+  width: 100%;
+  height: 52px;
+  border-radius: 15px;
+  border: 1.5px solid transparent;
+  background: var(--key);
+  text-align: center;
+  font-size: 22px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  padding: 0;
+  transition:
+    border-color 0.16s,
+    transform 0.14s var(--spring),
+    background-color 0.16s;
+}
+.otpBox:focus {
+  outline: none;
+  border-color: var(--sky);
+  background: var(--panel);
+  transform: translateY(-1px);
+}
+.otpBox.filled {
+  border-color: color-mix(in srgb, var(--sky) 55%, transparent);
+}
+.authHelperRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.authTextLink {
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--sky);
+  min-height: 30px;
+  padding: 0 4px;
+}
+.authTextLink:disabled {
+  color: var(--muted);
+}
+.authSignedCard {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  border-radius: 20px;
+  background: var(--key);
+}
+.authSignedTop {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.authAvatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-size: 19px;
+  font-weight: 800;
+  flex: none;
+  background: var(--sky);
+}
+.authAvatar.phone {
+  background: var(--grass);
+}
+.authAvatar.gmail {
+  background: var(--tomato);
+}
+.authSignedMeta {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+.authNameRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.authNameRow strong {
+  font-size: 17px;
+  overflow-wrap: anywhere;
+}
+.authMethodTag {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+.authContact {
+  font-size: 14px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.authSyncPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--positive);
+}
+.authSignedActions {
+  display: flex;
+  gap: 10px;
+}
+.authSignedActions .secondaryBtn {
+  background: var(--panel);
+}
+@media (max-width: 370px) {
+  .otpRow {
+    gap: 5px;
+  }
+  .otpBox {
+    height: 46px;
+    font-size: 19px;
+    border-radius: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .authView,
+  .otpBox {
+    animation: none;
+    transition: none;
+  }
+}
+
+

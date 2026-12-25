@@ -291,6 +291,20 @@ export function useStudy(legacy: Legacy) {
       stars: data.stars.includes(id) ? data.stars.filter((k) => k !== id) : [...data.stars, id],
     })
   }
-  return { data, patch, battleWord, pack, speak, star, voices, blocked, notice, streak, mastered }
+  const replace = (next: Data) => save(next)
+  return {
+    data,
+    patch,
+    replace,
+    battleWord,
+    pack,
+    speak,
+    star,
+    voices,
+    blocked,
+    notice,
+    streak,
+    mastered,
+  }
 }
 export type Study = ReturnType<typeof useStudy>

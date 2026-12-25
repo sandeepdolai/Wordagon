@@ -13,6 +13,7 @@ const { answered, nextCard, token, puzzle } = await server.ssrLoadModule('/src/s
 const { migrate, defaults, position, completeWord, dueReviews } =
   await server.ssrLoadModule('/src/study.ts')
 const { startEnglish } = await server.ssrLoadModule('/src/lessons.ts')
+const { mergeStudyData, mergeProfileStats } = await server.ssrLoadModule('/src/sync.ts')
 const fresh = () => ({ lang: 'en', history: {}, days: [] })
 test('Language packs, gap boundaries, punctuation and duplicate letters', () => {
   for (const pack of packs) {
@@ -131,4 +132,43 @@ test('All six languages define two valid chart tabs with readings', () => {
   assert.ok(charts.ko[1][1].some((cell) => cell?.[0] === '가' && cell?.[1] === 'ga'))
   assert.ok(charts.es[0][1].some((cell) => cell?.[0] === 'Ñ'))
   assert.ok(charts.de[0][1].some((cell) => cell?.[0] === 'ß'))
+})
+test('Cloud sync merges local and remote progress without losing words, stars, days, or stats', () => {
+  const local = {
+    ...defaults,
+    lang: 'es',
+    stars: ['es-plane'],
+    days: [20400],
+    path: { en: { at: 4, completed: 4 }, es: { at: 2, completed: 2 } },
+    history: {
+      'en-plane': { stage: 1, due: 0, turn: 4, miss: false, tries: 1 },
+      'es-plane': { stage: 1, due: 0, turn: 3, miss: false, tries: 1 },
+    },
+  }
+  const remote = {
+    stars: ['en-apple', 'es-plane'],
+    days: [20399, 20400],
+    path: { en: { at: 7, completed: 10 } },
+    history: {
+      'en-plane': { stage: 3, due: 900000, turn: 9, miss: false, tries: 3 },
+      'en-apple': { stage: 2, due: 86400000, turn: 6, miss: false, tries: 2 },
+    },
+  }
+  const merged = mergeStudyData(local, remote)
+  assert.equal(merged.lang, 'es')
+  assert.deepEqual(merged.stars.sort(), ['en-apple', 'es-plane'])
+  assert.deepEqual(merged.days, [20399, 20400])
+  assert.deepEqual(merged.path.en, { at: 7, completed: 10 })
+  assert.deepEqual(merged.path.es, { at: 2, completed: 2 })
+  assert.equal(merged.history['en-plane'].stage, 3)
+  assert.equal(merged.history['en-apple'].stage, 2)
+  assert.equal(merged.history['es-plane'].stage, 1)
+  const stats = mergeProfileStats(
+    { best: 9, matches: 2, wins: 1, seconds: 10, opponent: 1, light: true },
+    { best: 14, matches: 1, wins: 3, seconds: 5, opponent: 2, light: false },
+  )
+  assert.equal(stats.best, 14)
+  assert.equal(stats.matches, 2)
+  assert.equal(stats.wins, 3)
+  assert.equal(stats.light, true)
 })

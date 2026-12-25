@@ -1,0 +1,41 @@
+{
+  "entities": {
+    "LearnerProfile": {
+      "title": "Learner Profile",
+      "description": "Private learner study progress, vocabulary mastery history, bookmarks, and game stats synced across devices.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the learner who owns this record.",
+          "maxLength": 128
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Learner display name from their Google account.",
+          "maxLength": 100
+        },
+        "study": {
+          "type": "object",
+          "description": "Synced learning state including mode, language, level, text size, audio preferences, bookmarks, study days, journey paths, and word recall history."
+        },
+        "stats": {
+          "type": "object",
+          "description": "Synced local battle and speed run statistics plus theme and timer settings."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last sync."
+        }
+      },
+      "required": ["ownerId", "study", "stats", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/learners/{userId}": {
+      "schema": "LearnerProfile",
+      "description": "Private per-learner progress and preferences document keyed by Firebase Auth UID."
+    }
+  }
+}

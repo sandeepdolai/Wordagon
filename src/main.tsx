@@ -15,6 +15,7 @@ import {
   Smile,
   Bot,
   Target,
+  UserRound,
 } from 'lucide-react'
 import { Lobby, OnlineGame } from './Multiplayer'
 import { invite, saved, type Session } from './online'
@@ -24,7 +25,20 @@ import { words, ranks, bots, shuffled, type Mode, type Run, type Summary } from 
 import { ModeSwitch, Path } from './Path'
 import { feedback, useStudy } from './study'
 import { Lesson } from './Lesson'
-import { Sheet, Reader, Dial, Chart, Dock, Library, Stats, type Tab } from './Controls'
+import {
+  Sheet,
+  Reader,
+  Dial,
+  Chart,
+  Dock,
+  Library,
+  Stats,
+  AccountPanel,
+  type PreviewAuth,
+  type Tab,
+} from './Controls'
+import type { PreviewUser } from './AuthSheet'
+import { useAccount } from './cloud'
 import './style.css'
 import './desktop.css'
 import { Leaders } from './Leaders'
@@ -98,6 +112,37 @@ function App() {
   const [p, update] = useState(load)
   const study = useStudy(p)
   const { data, patch } = study
+  const account = useAccount({
+    studyData: data,
+    applyStudy: study.replace,
+    statsData: {
+      best: p.best,
+      matches: p.matches,
+      wins: p.wins,
+      seconds: p.seconds,
+      opponent: p.opponent,
+      light: p.light,
+    },
+    applyStats: (next) => update((old) => ({ ...old, ...next })),
+  })
+  const [previewUser, setPreviewUser] = useState<PreviewUser | null>(() => {
+    try {
+      const savedPreview = JSON.parse(sessionStorage.getItem('rikoword-login-preview-v1') || 'null')
+      if (savedPreview && savedPreview.method && savedPreview.contact && savedPreview.name) return savedPreview
+    } catch {}
+    return null
+  })
+  useEffect(() => {
+    try {
+      if (previewUser) sessionStorage.setItem('rikoword-login-preview-v1', JSON.stringify(previewUser))
+      else sessionStorage.removeItem('rikoword-login-preview-v1')
+    } catch {}
+  }, [previewUser])
+  const previewAuth: PreviewAuth = {
+    user: previewUser,
+    onSignIn: setPreviewUser,
+    onSignOut: () => setPreviewUser(null),
+  }
   const [session, reset] = useState(0)
   function selectMode(mode: typeof data.mode) {
     if (mode === data.mode && forced === null) return
@@ -424,6 +469,28 @@ function App() {
           </button>
         )}
         <button
+          className={'orb accountOrb' + (account.user || previewUser ? ' signedIn' : '')}
+          aria-label={
+            account.user
+              ? 'Account, ' + (account.user.displayName || account.user.email || 'Signed in')
+              : previewUser
+                ? 'Account, ' + previewUser.name
+                : 'Sign in'
+          }
+          onClick={() => overlay('Account')}
+        >
+          {account.user?.photoURL ? (
+            <img src={account.user.photoURL} alt="" referrerPolicy="no-referrer" />
+          ) : previewUser ? (
+            <span className="accountOrbInitial" aria-hidden="true">
+              {previewUser.initials}
+            </span>
+          ) : (
+            <UserRound size={20} />
+          )}
+          {(account.user || previewUser) && <i className="syncDot" aria-hidden="true" />}
+        </button>
+        <button
           className="orb"
           aria-label="Reader settings"
           onClick={() => overlay('Reader settings')}
@@ -481,7 +548,7 @@ function App() {
             }}
           />
         ) : screen === 'Progress' ? (
-          <Stats study={study} rank={rankCard} stats={stats} />
+          <Stats study={study} rank={rankCard} stats={stats} account={account} preview={previewAuth} />
         ) : screen === 'Leaders' ? (
           <Leaders
             play={() => {
@@ -506,7 +573,10 @@ function App() {
         speed={() => play('Speed Run')}
       />
       {sheet && (
-        <Sheet title={sheet} close={close}>
+        <Sheet
+          title={sheet === 'Account' && !account.user && !previewUser ? 'Sign in' : sheet}
+          close={close}
+        >
           {sheet === 'Journey levels' ? (
             <Path
               study={study}
@@ -526,6 +596,8 @@ function App() {
                 if (screen !== 'Chart') navigate('Learn')
               }}
             />
+          ) : sheet === 'Account' ? (
+            <AccountPanel account={account} preview={previewAuth} onClose={close} />
           ) : (
             <Reader study={study} light={p.light} theme={(light) => tweak({ light })} />
           )}
