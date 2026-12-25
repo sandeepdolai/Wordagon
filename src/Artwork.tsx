@@ -120,72 +120,77 @@ export function Artwork({ scene }: { scene: Scene }) {
           />
         </filter>
       </defs>
-      <path fill={paint('sky')} d="M0 0H400V300H0Z" />
-      {!water && !night && !rain && (
+      {typeof scene === 'number' ? (
+        <JourneyScene index={scene} id={id} />
+      ) : (
         <>
-          <circle cx="310" cy="68" r="35" fill="#ffdf77" />
-          <Cloud x={-37} y={88} s={0.85} />
-          <Cloud x={274} y={96} s={0.7} />
-          <Cloud x={-78} y={202} s={1.12} />
-          <Cloud x={248} y={212} s={1.3} />
-          <path
-            d="M139 45H174M116 51H142M338 121H379"
-            stroke="#fff"
-            strokeWidth="3"
-            opacity=".65"
-            strokeLinecap="round"
-          />
-        </>
-      )}
-      {night && (
-        <>
-          <path d="M232 40A83 83 0 1 0 283 164A87 87 0 0 1 232 40" fill="#ffed9e" />
-          {Array.from({ length: 41 }, (_, i) => (
-            <path
-              key={i}
-              fill="#fff9ce"
-              transform={`translate(${(i * 67) % 400} ${(i * i * 3) % 210}) scale(${i % 4 === 0 ? 1 : 0.45})`}
-              d="M0-6L1-1L5 0L1 1L0 6L-1 1L-5 0L-1-1Z"
-            />
-          ))}
-        </>
-      )}
-      {!water && (
-        <g opacity={night ? 0.45 : 1}>
-          <path
-            fill="#78abcc"
-            d="M0 175L51 217L84 195L129 233L150 221L206 247L284 212L307 225L359 181L400 209V300H0"
-          />
-          <path fill="#548fb4" d="M0 175L51 217L84 195L68 256L0 275M359 181L400 209V284H338Z" />
-          <path
-            fill="#fffaf1"
-            d="M359 181L331 205L349 200L357 204L364 196L381 197ZM84 195L69 210L81 207L89 213L95 205Z"
-          />
-          {scene === 'mountain' && (
+          <path fill={paint('sky')} d="M0 0H400V300H0Z" />
+          {!water && !night && !rain && (
             <>
-              <path fill="#4d6b9c" d="M23 252L200 36L379 262Z" />
-              <path fill="#7b9dc4" d="M200 36L171 139L192 137L147 263H31Z" />
+              <circle cx="310" cy="68" r="35" fill="#ffdf77" />
+              <Cloud x={-37} y={88} s={0.85} />
+              <Cloud x={274} y={96} s={0.7} />
+              <Cloud x={-78} y={202} s={1.12} />
+              <Cloud x={248} y={212} s={1.3} />
               <path
-                fill="#fff8ed"
-                d="M200 36L116 139L164 113L173 134L198 103L231 153L229 121L267 121Z"
+                d="M139 45H174M116 51H142M338 121H379"
+                stroke="#fff"
+                strokeWidth="3"
+                opacity=".65"
+                strokeLinecap="round"
               />
             </>
           )}
-          <path d="M0 224Q55 212 133 253T400 230V300H0" fill="#74bda1" />
-          <path d="M0 276Q181 296 284 244Q349 216 400 252V300H0" fill="#388a80" />
-          <path d="M0 245Q73 228 196 300H0" fill="#98cd61" />
-          <path d="M203 300Q324 268 400 245V300" fill="#225e63" />
-          {Array.from({ length: 15 }, (_, i) => (
-            <path
-              key={i}
-              transform={`translate(${((i * 23) % 176) + (i % 2 ? 222 : 0)} ${((i * 17) % 26) + 267}) scale(${0.4 + (i % 4) * 0.23})`}
-              d="M0 0L7-26L14 0Z"
-              fill="#236868"
-            />
-          ))}
-        </g>
+          {night && (
+            <>
+              <path d="M232 40A83 83 0 1 0 283 164A87 87 0 0 1 232 40" fill="#ffed9e" />
+              {Array.from({ length: 41 }, (_, i) => (
+                <path
+                  key={i}
+                  fill="#fff9ce"
+                  transform={`translate(${(i * 67) % 400} ${(i * i * 3) % 210}) scale(${i % 4 === 0 ? 1 : 0.45})`}
+                  d="M0-6L1-1L5 0L1 1L0 6L-1 1L-5 0L-1-1Z"
+                />
+              ))}
+            </>
+          )}
+          {!water && (
+            <g opacity={night ? 0.45 : 1}>
+              <path
+                fill="#78abcc"
+                d="M0 175L51 217L84 195L129 233L150 221L206 247L284 212L307 225L359 181L400 209V300H0"
+              />
+              <path fill="#548fb4" d="M0 175L51 217L84 195L68 256L0 275M359 181L400 209V284H338Z" />
+              <path
+                fill="#fffaf1"
+                d="M359 181L331 205L349 200L357 204L364 196L381 197ZM84 195L69 210L81 207L89 213L95 205Z"
+              />
+              {scene === 'mountain' && (
+                <>
+                  <path fill="#4d6b9c" d="M23 252L200 36L379 262Z" />
+                  <path fill="#7b9dc4" d="M200 36L171 139L192 137L147 263H31Z" />
+                  <path
+                    fill="#fff8ed"
+                    d="M200 36L116 139L164 113L173 134L198 103L231 153L229 121L267 121Z"
+                  />
+                </>
+              )}
+              <path d="M0 224Q55 212 133 253T400 230V300H0" fill="#74bda1" />
+              <path d="M0 276Q181 296 284 244Q349 216 400 252V300H0" fill="#388a80" />
+              <path d="M0 245Q73 228 196 300H0" fill="#98cd61" />
+              <path d="M203 300Q324 268 400 245V300" fill="#225e63" />
+              {Array.from({ length: 15 }, (_, i) => (
+                <path
+                  key={i}
+                  transform={`translate(${((i * 23) % 176) + (i % 2 ? 222 : 0)} ${((i * 17) % 26) + 267}) scale(${0.4 + (i % 4) * 0.23})`}
+                  d="M0 0L7-26L14 0Z"
+                  fill="#236868"
+                />
+              ))}
+            </g>
+          )}
+        </>
       )}
-      {typeof scene === 'number' && <JourneyScene index={scene} />}
       {scene === 'plane' && <Plane />}
       {scene === 'apple' && (
         <>
