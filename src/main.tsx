@@ -173,7 +173,10 @@ function App() {
       if (!deck.length) return play('Journey')
     } else {
       deck = shuffled(words)
-        .slice(0, mode === 'Speed Run' ? words.length : pageSize)
+        .slice(
+          0,
+          mode === 'Speed Run' ? words.length : mode === 'Multiplayer' ? pageSize * 2 : pageSize,
+        )
         .map((w) => ({ ...w, gap: Math.floor(Math.random() * w.text.length) }))
     }
     if (screen === 'Results')
@@ -314,15 +317,11 @@ function App() {
         <section className="panel info">
           <UsersRound />
           <h2>Two players, one screen</h2>
-          <p className="touch-help">
-            Sit across from each other in portrait or side by side in landscape. Tap your own
-            keyboard to race through the same ten words.
+          <p>Take turns on one keyboard. Each player gets 10 different words.</p>
+          <p>
+            Player 1 goes first. Pass the device after each word. The timer waits until the next
+            player is ready.
           </p>
-          <p className="desktop-help">
-            Player 1 types on the keyboard. Player 2 clicks the letters on the right. Both players
-            can also tap their own letters.
-          </p>
-          <p>Online matches aren’t available yet.</p>
         </section>
       ) : (
         <div className="list opponents">
@@ -593,9 +592,11 @@ function App() {
         )}
         <h1>{title}</h1>
         <h2>
-          {speed
-            ? r.correct + (r.correct === 1 ? ' word' : ' words')
-            : r.correct + '/' + r.total + ' correct'}
+          {duel
+            ? 'Final scores'
+            : speed
+              ? r.correct + (r.correct === 1 ? ' word' : ' words')
+              : r.correct + '/' + r.total + ' correct'}
         </h2>
         {op ? (
           <div className="stats">

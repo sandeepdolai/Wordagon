@@ -67,6 +67,7 @@ function runner(start: number, offset = 0) {
     errors: 0,
     since: start,
     ended: 0,
+    elapsed: 0,
     last: '',
     hint: '',
     correct: false,
@@ -101,6 +102,17 @@ export function Game({ run, close, finish, record }: GameProps) {
   const [schedule] = useState(() => botSchedule(run, start))
   const [players, setPlayers] = useState(() => [runner(start, offset), runner(start)])
   const [me, other] = players
+  const [handoff, setHandoff] = useState(false)
+  // Deal alternate words so the previous turn never reveals the next answer.
+  const active = duel && me.pos > other.pos ? 1 : 0
+  const total = duel ? deck.length / 2 : deck.length
+  const wordAt = (p: Runner, id: number) => deck[duel ? 2 * p.pos + id : p.pos]
+  function ready() {
+    const at = Date.now()
+    change(active, { ...players[active], since: at })
+    clock(at)
+    setHandoff(false)
+  }
   const completed = schedule.filter((turn) => turn.end <= now)
   const botHits = completed.filter((turn) => turn.correct).length
   const botEnd = schedule[schedule.length - 1].end
@@ -111,10 +123,11 @@ export function Game({ run, close, finish, record }: GameProps) {
   }
   function next(id: number, p: Runner, at: number) {
     const pos = p.pos + 1
+    if (duel && !(id === 1 && pos === total)) setHandoff(true)
     change(id, {
       ...p,
       pos,
-      ended: pos === deck.length ? p.ended || at : 0,
+      ended: pos === total ? p.ended || at : 0,
       since: at,
       last: '',
       hint: '',
@@ -124,9 +137,9 @@ export function Game({ run, close, finish, record }: GameProps) {
   }
   function enter(id: number, key: string) {
     const p = players[id],
-      w = deck[p.pos],
+      w = wordAt(p, id),
       at = Date.now()
-    if (!w || p.moveAt || p.ended) return
+    if (handoff || !w || p.moveAt || p.ended) return
     if (p.correct) {
       if (key === 'Enter') next(id, p, at)
       return
@@ -139,10 +152,11 @@ export function Game({ run, close, finish, record }: GameProps) {
     if (!/^[A-Z]$/.test(key)) return
     const correct = key === w.text[w.gap]
     if (correct && id === 0) record(w, p.pos + 1)
-    const last = correct && p.pos === deck.length - 1
+    const last = correct && p.pos === total - 1
     change(id, {
       ...p,
       last: key,
+      elapsed: p.elapsed + (correct ? at - p.since : 0),
       correct,
       hits: p.hits + Number(correct),
       errors: p.errors + Number(!correct),
@@ -153,10 +167,10 @@ export function Game({ run, close, finish, record }: GameProps) {
   }
 
   useEffect(() => {
-    if (!timed) return
+    if (!timed || handoff) return
     const timer = setInterval(() => clock(Date.now()), 50)
     return () => clearInterval(timer)
-  }, [timed])
+  }, [timed, handoff])
   useEffect(() => {
     function keyDown(e: KeyboardEvent) {
       if (e.repeat || e.altKey || e.ctrlKey || e.metaKey) return
@@ -164,17 +178,22 @@ export function Game({ run, close, finish, record }: GameProps) {
         close()
         return
       }
-      // In a shared desktop match, player two keeps the pointer.
-      if (duel && !window.matchMedia('(min-width: 840px)').matches) return
+      if (handoff) {
+        if (e.key === 'Enter') {
+          e.preventDefault()
+          ready()
+        }
+        return
+      }
       if (/^[a-z]$/i.test(e.key)) {
         e.preventDefault()
-        enter(0, e.key.toUpperCase())
+        enter(active, e.key.toUpperCase())
       } else if (!duel && e.key === 'Enter' && me.correct) {
         e.preventDefault()
-        enter(0, 'Enter')
+        enter(active, 'Enter')
       } else if (e.key === 'Backspace') {
         e.preventDefault()
-        enter(0, 'Reset')
+        enter(active, 'Reset')
       }
     }
     window.addEventListener('keydown', keyDown)
@@ -182,66 +201,66 @@ export function Game({ run, close, finish, record }: GameProps) {
   })
 
   useEffect(() => {
-    if (timed)
-      players.slice(0, duel ? 2 : 1).forEach((p, id) => {
-        if (p.moveAt) {
-          if (now >= p.moveAt) next(id, p, p.moveAt)
-        } else if (!speed && !p.ended && remaining(p, now) === 0) {
-          const word = deck[p.pos]
-          change(id, {
-            ...p,
-            last: word.text[word.gap],
-            hint: 'Time’s up! ' + word.text,
-            errors: p.errors + 1,
-            moveAt: p.since + seconds * 1000 + 720,
-          })
-        }
-      })
-    const done = me.pos === deck.length || (speed && remaining(me, now) === 0)
-    if (!done || (versus && now < botEnd) || (duel && other.pos < deck.length)) return
+    if (handoff) return
+    const p = players[active]
+    if (timed && p.pos < total) {
+      if (p.moveAt) {
+        if (now >= p.moveAt) next(active, p, p.moveAt)
+      } else if (!speed && !p.ended && remaining(p, now) === 0) {
+        const word = wordAt(p, active)
+        change(active, {
+          ...p,
+          last: word.text[word.gap],
+          hint: 'Time’s up! ' + word.text,
+          errors: p.errors + 1,
+          elapsed: p.elapsed + seconds * 1000,
+          moveAt: p.since + seconds * 1000 + 720,
+        })
+      }
+    }
+    const done = me.pos === total || (speed && remaining(me, now) === 0)
+    if (!done || (versus && now < botEnd) || (duel && other.pos < total)) return
     const rival = versus
       ? { name: bots[opponent].name, correct: botHits, time: botEnd - start }
       : duel
-        ? { name: 'Player 2', correct: other.hits, time: other.ended - start }
+        ? { name: 'Player 2', correct: other.hits, time: other.elapsed }
         : undefined
     finish({
       mode,
       correct: me.hits,
-      total: speed ? me.hits : deck.length,
+      total: speed ? me.hits : total,
       errors: me.errors,
-      time: speed ? 60000 : (me.ended || Date.now()) - start,
+      time: duel ? me.elapsed : speed ? 60000 : (me.ended || Date.now()) - start,
       opponent: rival,
     })
-  }, [now, players])
+  }, [now, players, handoff])
 
   function board(p: Runner, id: number) {
-    const w = deck[p.pos],
+    const w = wordAt(p, id),
       left = remaining(p, now)
     const status = p.correct ? 'good' : p.hint ? 'bad' : ''
     const select = (letter: string) => enter(id, letter)
-    const question = Math.min(deck.length, p.pos + 1)
+    const question = Math.min(total, p.pos + 1)
     return (
       <section
         className={'board ' + (timed ? 'timed' : '')}
         aria-label={duel ? 'Player ' + (id + 1) : mode}
       >
-        {duel ? (
-          <div className="duel-head">
-            <b>
-              Player {id + 1}
-              <small>{id === 0 ? 'Keyboard' : 'Mouse'}</small>
-            </b>
-            <span>{question}/10</span>
-            <strong>{p.hits * 100} pts</strong>
-          </div>
-        ) : (
-          <div className="topline">
-            <button aria-label="Close game" onClick={close}>
-              <X size={16} strokeWidth={2.25} />
-              <kbd aria-hidden="true">Esc</kbd>
-            </button>
-            <Bar fraction={speed ? left / 60000 : question / deck.length} />
-            <span>{speed ? p.hits * 100 + ' pts' : question + '/' + deck.length}</span>
+        <div className="topline">
+          <button aria-label="Close game" onClick={close}>
+            <X size={16} strokeWidth={2.25} />
+            <kbd aria-hidden="true">Esc</kbd>
+          </button>
+          <Bar fraction={speed ? left / 60000 : question / total} />
+          <span>{speed ? p.hits * 100 + ' pts' : question + '/' + total}</span>
+        </div>
+        {duel && (
+          <div className="versus scoreboard">
+            {players.map((player, i) => (
+              <div key={i} aria-current={i === active ? 'true' : undefined}>
+                Player {i + 1} <b>{player.hits * 100} pts</b>
+              </div>
+            ))}
           </div>
         )}
         {versus && (
@@ -257,7 +276,17 @@ export function Game({ run, close, finish, record }: GameProps) {
             </div>
           </div>
         )}
-        {w ? (
+        {handoff ? (
+          <div className="wait pass-turn" key="pass">
+            <h2>Pass to Player {active + 1}</h2>
+            <p>
+              Word {question} of {total} · {seconds} seconds
+            </p>
+            <button className="primary" onClick={ready}>
+              Start turn
+            </button>
+          </div>
+        ) : w ? (
           <>
             {timed && (
               <div className={'timer ' + (left <= 3000 ? 'bad' : '')}>
@@ -266,7 +295,7 @@ export function Game({ run, close, finish, record }: GameProps) {
               </div>
             )}
             <div className="clue">
-              <small>COMPLETE THE WORD</small>
+              <small>{duel ? 'PLAYER ' + (active + 1) + '’S TURN' : 'COMPLETE THE WORD'}</small>
               <p>{w.clue}</p>
             </div>
             <Tiles word={w} value={p.last} won={p.correct} />
@@ -281,7 +310,7 @@ export function Game({ run, close, finish, record }: GameProps) {
               >
                 <span>
                   {p.correct
-                    ? question === deck.length
+                    ? question === total
                       ? 'View results'
                       : 'Continue'
                     : 'Reset challenge'}
@@ -300,17 +329,7 @@ export function Game({ run, close, finish, record }: GameProps) {
       </section>
     )
   }
-  return (
-    <main className={'game ' + (duel ? 'duel' : '')}>
-      {duel && board(other, 1)}
-      {duel && (
-        <button className="quit" aria-label="Close game" onClick={close}>
-          <X size={18} />
-        </button>
-      )}
-      {board(me, 0)}
-    </main>
-  )
+  return <main className="game">{board(players[active], active)}</main>
 }
 
 export function Review({

@@ -824,7 +824,6 @@ h2 {
   padding-block: 20px;
 }
 .timer,
-.duel-head,
 .versus,
 .versus > div {
   display: flex;
@@ -842,8 +841,7 @@ h2 {
 .timer.bad .track > div {
   background: var(--negative);
 }
-.versus,
-.duel-head {
+.versus {
   justify-content: space-between;
 }
 .versus {
@@ -947,106 +945,6 @@ h2 {
     padding: 6px;
   }
 }
-.duel {
-  position: relative;
-  gap: 48px;
-  flex-direction: column;
-  justify-content: space-evenly;
-  padding: 10px var(--inset);
-}
-.duel .board:first-child {
-  transform: rotate(180deg);
-}
-.duel .board {
-  gap: 5px;
-  position: relative;
-}
-.duel .clue {
-  gap: 0;
-  min-height: 36px;
-}
-.duel .clue small {
-  display: none;
-}
-.duel .clue p,
-.duel .feedback,
-.duel-head,
-.duel .timer {
-  font-size: 14px;
-  line-height: 18px;
-}
-.duel .letters span {
-  height: 34px;
-  font-size: 18px;
-}
-.duel .feedback {
-  height: 18px;
-}
-.duel .timer {
-  position: absolute;
-  right: 0;
-  left: 0;
-  top: 0;
-  pointer-events: none;
-}
-.duel .timer .track {
-  display: none;
-}
-.duel-head span {
-  display: none;
-}
-.duel .keyboard {
-  gap: 4px;
-}
-.duel .keyboard button {
-  height: clamp(30px, 5.3svh, 44px);
-}
-.quit {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  margin: -20px 0 0 -20px;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: var(--key);
-  z-index: 2;
-}
-.duel .wait {
-  min-height: calc(147px + 3 * clamp(30px, 5.3svh, 44px));
-}
-@media (min-width: 840px) {
-  .duel {
-    flex-direction: row;
-    justify-content: center;
-    gap: 72px;
-  }
-  .duel .board:first-child {
-    transform: none;
-    order: 1;
-  }
-  .duel .board {
-    gap: 20px;
-    max-width: min(43vw, 520px);
-  }
-  .duel .keyboard {
-    gap: 8px;
-  }
-  .duel .keyboard button {
-    height: 48px;
-  }
-  .duel .clue {
-    min-height: 66px;
-  }
-  .duel .clue p {
-    font-size: 18px;
-    line-height: 24px;
-  }
-  .duel .letters span {
-    height: 52px;
-    font-size: 22px;
-  }
-}
 @keyframes enter {
   from {
     opacity: 0;
@@ -1123,24 +1021,29 @@ h2 {
   }
 }
 
-@media (max-width: 839px) and (max-height: 620px) {
-  .duel {
-    gap: 40px;
-    padding-block: 6px;
-  }
-  .duel .board {
-    gap: 3px;
-  }
-  .duel .keyboard button {
-    height: 29px;
-  }
-  .duel .wait {
-    min-height: 220px;
-  }
-  .duel .letters span {
-    height: 28px;
-  }
-  .duel .feedback {
-    font-size: 13px;
-  }
+.scoreboard {
+  padding: 5px;
+  gap: 4px;
+}
+.scoreboard > div {
+  color: var(--muted);
+  padding: 8px;
+  border-radius: 12px;
+}
+.scoreboard > div[aria-current] {
+  color: var(--text);
+  background: var(--key);
+}
+.scoreboard > div b {
+  font-size: 18px;
+  line-height: 22px;
+}
+.pass-turn {
+  align-items: center;
+  min-height: 240px;
+  grid-column: 1/-1;
+}
+.pass-turn .primary {
+  margin-top: 16px;
+  max-width: 300px;
 }
