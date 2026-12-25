@@ -14,7 +14,7 @@ import {
   X,
 } from 'lucide-react'
 import { abandon, connect, invite, useMatch, type Session } from './online'
-import { Keyboard, Bar, Tiles } from './Game'
+import { BattleArt, Keyboard, Bar, Tiles } from './Game'
 import './online.css'
 
 const choices = [
@@ -175,8 +175,24 @@ function Pair({ found = false }: { found?: boolean }) {
     </div>
   )
 }
-export function OnlineGame({ session, close }: { session: Session; close: () => void }) {
+export function OnlineGame({
+  session,
+  close,
+  record,
+}: {
+  session: Session
+  close: () => void
+  record: (text: string, correct: boolean) => void
+}) {
   const { state: s, now, offline, busy, fatal, exit, act } = useMatch(session, close)
+  const last = useRef('')
+  useEffect(() => {
+    if (!s?.feedback) return
+    const key = s.round + '-' + s.me.pos
+    if (last.current === key) return
+    last.current = key
+    record(s.feedback.word, s.feedback.correct)
+  }, [s?.round, s?.me.pos, s?.feedback])
   const [confirm, ask] = useState(false)
   useEffect(() => {
     ask(false)
@@ -369,8 +385,8 @@ export function OnlineGame({ session, close }: { session: Session; close: () => 
               {Math.min(seconds, Math.ceil(Math.max(0, left) / 1000))}s
               <Bar fraction={left / (seconds * 1000)} />
             </div>
+            <BattleArt clue={word.clue} />
             <div className="clue">
-              <small>COMPLETE THE WORD</small>
               <p>{word.clue}</p>
             </div>
             <Tiles

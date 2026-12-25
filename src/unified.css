@@ -1,0 +1,599 @@
+.modeLine,
+.switcher,
+.mapButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.modeLine {
+  gap: 10px;
+  margin: 2px auto 9px;
+  max-width: 100%;
+  z-index: 2;
+}
+.switcher,
+.mapButton {
+  background: var(--panel);
+  box-shadow: 0 2px 6px #17253507;
+  padding: 4px;
+  border-radius: 50px;
+  height: 48px;
+}
+.switcher {
+  width: 254px;
+  position: relative;
+  isolation: isolate;
+}
+.switcher button,
+.mapButton {
+  font-size: 14px;
+  letter-spacing: -0.018em;
+  font-weight: 560;
+  gap: 6px;
+  white-space: nowrap;
+}
+.switcher button {
+  width: 50%;
+  height: 100%;
+  border-radius: 40px;
+  color: var(--muted);
+}
+.switcher button[aria-pressed='true'] {
+  color: var(--text);
+}
+.switcher i {
+  position: absolute;
+  left: 4px;
+  top: 4px;
+  bottom: 4px;
+  width: calc(50% - 4px);
+  background: var(--key);
+  border-radius: 40px;
+  z-index: -1;
+  transition: transform 0.4s var(--spring);
+}
+.switcher .right {
+  transform: translateX(100%);
+}
+.mapButton {
+  padding: 0 14px;
+  width: 88px;
+  overflow: hidden;
+  transition:
+    width 0.37s var(--spring),
+    padding 0.34s var(--spring),
+    opacity 0.2s ease;
+}
+.modeLine {
+  transition: gap 0.37s var(--spring);
+}
+.modeLine:has(.mapButton:disabled) {
+  gap: 0;
+}
+.modeLine .mapButton:disabled {
+  width: 0;
+  opacity: 0;
+  padding-inline: 0;
+  pointer-events: none;
+}
+.routeList {
+  display: grid;
+  gap: 9px;
+  margin-top: 14px;
+  max-height: 65svh;
+  overflow: auto;
+  border-radius: 20px;
+}
+.routeList button {
+  padding: 12px;
+  border-radius: 20px;
+  background: var(--panel);
+  justify-content: start;
+  text-align: left;
+  gap: 13px;
+  scroll-margin-bottom: 0;
+}
+.routeList small {
+  display: block;
+  font-weight: 450;
+}
+.routeList button > :last-child {
+  margin-left: auto;
+  font-size: 14px;
+  color: var(--accent);
+}
+.routeList button:disabled {
+  opacity: 0.5;
+}
+.studio .routeList button[aria-current] {
+  box-shadow: inset 0 0 0 1.5px var(--sky);
+}
+.journeyFinish {
+  margin: auto;
+  display: grid;
+  gap: 14px;
+  justify-items: center;
+  text-align: center;
+  width: min(100%, 380px);
+  animation: appear 0.4s var(--spring);
+}
+.postcard {
+  width: 70%;
+  aspect-ratio: 1.4;
+  overflow: hidden;
+  border: 7px solid var(--panel);
+  border-radius: 28px;
+  transform: rotate(-5deg);
+  box-shadow: var(--lift);
+  margin: 18px auto;
+}
+.longTrack {
+  flex: 1;
+  background: var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.longTrack i {
+  display: block;
+  background: var(--sky);
+  transition: width 0.32s;
+}
+.dock nav {
+  grid-template-columns: repeat(4, 1fr);
+}
+.dock:not(.dockOpen) {
+  width: min(410px, calc(100vw - 32px));
+}
+.popMenu button:nth-child(4) svg {
+  color: var(--grass);
+}
+.studio .searchWords {
+  display: flex;
+  align-items: center;
+  color: var(--muted);
+  gap: 12px;
+  background: var(--panel);
+  padding: 12px 18px;
+  border-radius: 28px;
+}
+.searchWords input {
+  min-width: 0;
+  flex: 1;
+  font-size: 16px;
+  color: var(--text);
+  background: none;
+  border: 0;
+}
+.inventory > div {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 75px;
+}
+.progressCards {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+  gap: 12px;
+}
+.progressCards .rank-card,
+.progressCards .readout {
+  padding: 18px;
+  border-radius: 24px;
+  box-shadow: none;
+  min-height: 167px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.progressCards .rank-card strong {
+  font-size: 26px;
+}
+.progressCards .rank-card .badge {
+  width: 55px;
+  height: 55px;
+  top: 12px;
+  right: 12px;
+}
+.progressCards .rank-card span {
+  font-size: 13px;
+  font-weight: 500;
+}
+.progressCards .readout {
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  padding: 9px;
+}
+.progressCards .readout strong {
+  font-size: 25px;
+  letter-spacing: -0.035em;
+}
+.studio :is(.panel, .row, .stats > div, .list, .opponents, .time-options) {
+  border-radius: 22px;
+}
+.studio .primary,
+.match-shell .primary {
+  background: var(--text);
+  color: var(--bg);
+  border-radius: 99px;
+}
+.studio .time-options button,
+.studio .time-options button[aria-pressed] {
+  border-radius: 14px;
+}
+.studio .time-options button[aria-pressed='true'] {
+  background: var(--text);
+  color: var(--bg);
+}
+.studio .time-options input {
+  accent-color: var(--text);
+}
+.studio .battle-page .opponents button[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 1.5px var(--sky);
+}
+.studio .results {
+  padding: 28px 20px;
+  border-radius: 32px;
+  background: var(--panel);
+  box-shadow: var(--lift);
+}
+.studio .results .stats .panel {
+  background: var(--key);
+}
+.studio .subpage {
+  animation: appear 0.35s var(--spring);
+}
+.library-page .segments button {
+  min-width: 0;
+}
+@media (min-width: 840px) {
+  .modeLine {
+    position: absolute;
+    left: 50%;
+    top: clamp(35px, 5svh, 50px);
+    translate: -50% -50%;
+    margin: 0;
+  }
+  .studio .progress-page {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto auto auto auto;
+    max-width: 960px;
+    align-content: start;
+  }
+  .progress-page h1,
+  .progress-page > p {
+    grid-column: 1/-1;
+  }
+  .progress-page .summary {
+    grid-column: 2;
+    grid-row: 2/4;
+  }
+  .progress-page .progressCards {
+    grid-column: 1;
+  }
+  .progress-page .stats {
+    grid-column: 1;
+    grid-row: 3;
+  }
+  .progress-page .stats > div {
+    justify-content: center;
+  }
+  .progressCards .rank-card {
+    min-height: 195px;
+  }
+  .progressCards .rank-card .badge {
+    width: 64px;
+    height: 64px;
+  }
+  .progress-page .summary,
+  .progressCards .rank-card {
+    padding: 24px;
+  }
+}
+@media (max-width: 980px) {
+  .switcher {
+    width: 224px;
+  }
+  .modeLine {
+    gap: 6px;
+  }
+  .mapButton {
+    padding: 0 10px;
+  }
+}
+@media (max-width: 839px) {
+  .studio .lesson {
+    padding: 18px 0 6px;
+    gap: clamp(20px, 3svh, 28px);
+  }
+  .studio .lesson .fan {
+    width: min(84%, 39svh, 370px);
+  }
+  .studio .lesson:has(.many, .reveal, .choices) .fan {
+    width: min(75%, 32svh, 336px);
+  }
+  .studio .lessonClue {
+    margin: clamp(13px, 2.4svh, 22px) auto;
+  }
+  .modeLine {
+    margin-bottom: 4px;
+  }
+}
+@media (max-height: 750px) and (max-width: 839px) {
+  .studio .lesson {
+    gap: 17px;
+    padding: 13px 0 6px;
+  }
+  .studio .lesson .fan {
+    width: min(74%, 34svh);
+  }
+  .studio .lesson:has(.many, .reveal, .choices) .fan {
+    width: min(68%, 27svh);
+  }
+  .studio .lessonClue {
+    margin: 12px auto;
+  }
+  .modeLine {
+    margin: 0 auto;
+  }
+  .switcher,
+  .mapButton {
+    height: 42px;
+  }
+}
+@media (max-width: 370px) {
+  .switcher button,
+  .mapButton {
+    font-size: 13px;
+    gap: 4px;
+  }
+  .switcher {
+    width: 201px;
+  }
+  .mapButton {
+    width: 76px;
+    padding: 0 8px;
+  }
+  .progressCards .rank-card {
+    padding: 14px;
+  }
+  .progressCards .rank-card .badge {
+    width: 44px;
+    height: 44px;
+  }
+}
+@media (max-height: 639px) and (max-width: 839px) {
+  .studio .lesson {
+    gap: 12px;
+    padding: 11px 0 5px;
+  }
+  .studio .lesson .fan {
+    width: min(60%, 26svh);
+  }
+  .studio .lesson:has(.many, .reveal, .choices) .fan {
+    width: min(60%, 20svh);
+  }
+  .studio .lessonClue {
+    margin: 9px auto;
+  }
+  .studio .lesson:has(.many) .instruction {
+    margin: 9px auto 7px;
+  }
+}
+@media (max-height: 530px) and (min-width: 570px) {
+  .studio .lesson .fan,
+  .studio .lesson:has(.many, .reveal, .choices) .fan {
+    width: 92%;
+  }
+}
+.game .board .battleArt {
+  align-self: center;
+  width: min(62vw, 30svh, 275px);
+  aspect-ratio: 1.44;
+  border: 6px solid var(--panel);
+  border-radius: 24px;
+  overflow: hidden;
+  box-shadow: var(--lift);
+  animation: appear 0.28s var(--spring);
+}
+.game .topline button {
+  min-width: 40px;
+  min-height: 40px;
+  background: var(--panel);
+  border-radius: 32px;
+}
+.game .board .clue p {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-weight: 400;
+  text-wrap: balance;
+  font-size: clamp(20px, 5.8vw, 27px);
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  color: var(--text);
+}
+.game .board .letters span {
+  font-weight: 650;
+  border-radius: 11px;
+}
+.game .board .letters .gap {
+  background: color-mix(in srgb, var(--sky) 10%, var(--panel));
+  color: var(--accent);
+  box-shadow: inset 0 0 0 2px var(--sky);
+}
+.game .board .letters .gap:empty:after {
+  content: '';
+  width: 45%;
+  height: 2px;
+  background: var(--sky);
+  border-radius: 4px;
+  align-self: flex-end;
+  margin-bottom: 10px;
+}
+.game .board .keyboard button {
+  font-weight: 550;
+  background: var(--panel);
+  border-radius: 10px;
+  box-shadow:
+    0 2px 0 var(--line),
+    0 4px 8px #00000008;
+}
+.game .board .keyboard .yes,
+.game .board .letters .yes {
+  background: var(--grass);
+  color: #102516;
+}
+.game .board .keyboard .no {
+  background: var(--tomato);
+  color: #250904;
+}
+.game .board .keyboard {
+  gap: 8px;
+}
+.game .board .versus {
+  border-radius: 20px;
+  align-items: center;
+}
+.game .board .feedback {
+  font-weight: 500;
+}
+.game .board .versus > div {
+  flex-direction: row;
+  gap: 8px;
+}
+.game .board .versus > div:last-child {
+  flex-direction: row-reverse;
+}
+.game .board .versus b {
+  font-size: 20px;
+}
+.game .board .versus small {
+  font-weight: 500;
+  font-size: 12px;
+}
+@media (max-width: 839px) and (min-height: 526px) {
+  .game .board.timed {
+    gap: clamp(7px, 1.7svh, 16px);
+  }
+  .game .board.timed .clue {
+    min-height: 45px;
+  }
+  .game .board.timed .feedback {
+    height: 26px;
+  }
+  .game .board.timed .versus {
+    padding: 9px 6px;
+  }
+  .game .board.timed .keyboard button {
+    height: clamp(40px, 6svh, 54px);
+  }
+}
+@media (max-height: 669px) and (max-width: 839px) {
+  .game .board.timed {
+    gap: 7px;
+  }
+  .game .board.timed .battleArt {
+    width: 23svh;
+  }
+  .game .board.timed .letters span {
+    height: 41px;
+  }
+  .game .board.timed .versus > div {
+    font-size: 12px;
+    gap: 5px;
+  }
+  .game .board.timed .versus b {
+    font-size: 16px;
+  }
+}
+@media (min-width: 840px) and (min-height: 526px) {
+  .game .board.timed {
+    display: grid;
+    max-width: 1040px;
+    grid-template-columns: 41% 53%;
+    gap: 18px 6%;
+    align-items: center;
+  }
+  .game .topline,
+  .game .versus,
+  .game .board .wait {
+    grid-column: 1/-1;
+  }
+  .game .board .battleArt {
+    grid-column: 1;
+    grid-row: 3/8;
+    width: 100%;
+    border-radius: 32px;
+    border-width: 8px;
+    aspect-ratio: 1.2;
+  }
+  .game .board .timer,
+  .game .board .clue,
+  .game .board .letters,
+  .game .board .feedback,
+  .game .board .keyboard {
+    grid-column: 2;
+  }
+  .game .board .letters {
+    gap: 0.56cqw;
+  }
+  .game .board .letters span {
+    height: clamp(47px, 7.6svh, 68px);
+    font-size: clamp(21px, 2.7cqw, 30px);
+    max-width: 6.4cqw;
+  }
+  .game .board .clue {
+    min-height: 60px;
+  }
+  .game .board .keyboard > div {
+    gap: 0.78cqw;
+  }
+  .game .board .keyboard button {
+    max-width: 4.6cqw;
+    height: clamp(40px, 6.2svh, 55px);
+  }
+  .game .board .feedback {
+    height: 25px;
+  }
+  .game .board.timed:not(:has(.versus)) .battleArt {
+    grid-row: 2/7;
+  }
+}
+@media (max-height: 525px) {
+  .game .board .battleArt {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .modeLine *,
+  .game .board .battleArt,
+  .studio .subpage,
+  .journeyFinish {
+    animation: none;
+    transition: none;
+  }
+}
+.rank-card > small {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.studio .library-page .segments button {
+  font-size: 14px;
+  padding: 0 3px;
+}
+@media (max-width: 370px) {
+  .studio .library-page .segments button {
+    font-size: 12px;
+  }
+}
+@media (min-width: 840px) {
+  .studio .progress-page {
+    grid-template-rows: auto auto auto auto;
+  }
+  .studio .progress-page .stats {
+    grid-column: 1;
+    grid-row: 3;
+  }
+  .studio .progress-page > p {
+    grid-row: 4;
+  }
+}

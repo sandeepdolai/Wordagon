@@ -1,9 +1,19 @@
 import { useEffect, useState } from 'react'
-import { shuffled } from './content'
-import { concepts, packs } from './lessons'
+import { shuffled, words } from './content'
+import { concepts, packs, deckFor, startEnglish, journeyPlan } from './lessons'
 
-type Recall = { stage: number; due: number; turn: number; miss: boolean; tries: number }
+type Recall = {
+  meaningKnown?: boolean
+  stage: number
+  due: number
+  turn: number
+  miss: boolean
+  tries: number
+}
 type Data = {
+  mode: 'Flashcards' | 'Journey'
+  path: Record<string, { at: number; completed: number }>
+  feedback: boolean
   lang: string
   level: number
   size: number
@@ -15,7 +25,10 @@ type Data = {
   readings: boolean
   katakana: boolean
 }
-const defaults: Data = {
+export const defaults: Data = {
+  mode: 'Flashcards',
+  path: {},
+  feedback: false,
   lang: 'en',
   level: 0,
   size: 100,
@@ -33,6 +46,55 @@ function localDay() {
   const d = new Date()
   return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / day
 }
+type Legacy = {
+  progress: number
+  seen: string[]
+  memory: Record<string, { stage: number; due: number }>
+}
+export function migrate(data: Data, legacy: Legacy): Data {
+  if (data.path.en) return data
+  const history = { ...data.history }
+  for (const [i, w] of words.entries()) {
+    if (!legacy.seen.includes(w.text) && i >= legacy.progress) continue
+    const id = token('en', startEnglish + i)
+    const r = legacy.memory[w.text]
+    // Original stage 1 meant meaning passed, stage 2 added spelling.
+    history[id] ??= {
+      stage: r && r.stage >= 2 ? r.stage : 0,
+      meaningKnown: r?.stage === 1,
+      due: r?.due || 0,
+      turn: 0,
+      tries: 1,
+      miss: false,
+    }
+  }
+  return {
+    ...data,
+    history,
+    path: { ...data.path, en: { at: legacy.progress, completed: legacy.progress } },
+  }
+}
+export function position(data: Data) {
+  const plan = journeyPlan(data.lang)
+  const path = data.path[data.lang] || { at: 0, completed: 0 }
+  return { ...plan, ...path, chapter: Math.min(plan.levels - 1, Math.floor(path.at / plan.size)) }
+}
+export function completeWord(data: Data, i: number) {
+  const { start, at, completed, length } = position(data)
+  if (i !== start + at || at >= length) return data
+  return {
+    ...data,
+    path: { ...data.path, [data.lang]: { at: at + 1, completed: Math.max(at + 1, completed) } },
+  }
+}
+export function dueReviews(data: Data, now = Date.now()) {
+  return deckFor(data.lang)
+    .map((_, i) => i)
+    .filter((i) => {
+      const r = data.history[token(data.lang, i)]
+      return r && (r.stage < 2 || r.due <= now)
+    })
+}
 function load(): Data {
   try {
     const data = { ...defaults, ...JSON.parse(localStorage.getItem(key) || '{}') }
@@ -40,6 +102,8 @@ function load(): Data {
       packs.some((p) => p.id === data.lang) &&
       [0, 1, 2].includes(data.level) &&
       data.history &&
+      data.path &&
+      ['Flashcards', 'Journey'].includes(data.mode) &&
       Array.isArray(data.days) &&
       Array.isArray(data.stars)
     )
@@ -49,14 +113,15 @@ function load(): Data {
 }
 export const token = (lang: string, i: number) => lang + '-' + concepts[i][0]
 export function nextCard(data: Data, now = Date.now()) {
-  const all = concepts.map((_, i) => data.history[token(data.lang, i)])
+  const all = deckFor(data.lang).map((_, i) => data.history[token(data.lang, i)])
   const turn = all.reduce((sum, r) => sum + (r?.tries || 0), 0)
   const priority = (r: Recall | undefined, i: number) => {
     if (!r) return 20 + i
+    if (r.stage === 0 && !r.miss) return 15 + i / 1000
     if (r.miss && turn >= r.turn) return -30 + r.turn - turn
     if (r.stage >= 2 && r.due <= now) return -10
     if (r.stage === 1 && turn >= r.turn) return 0
-    return 100 + r.turn
+    return 1000 + r.turn
   }
   return all.map((r, i) => ({ i, score: priority(r, i) })).sort((a, b) => a.score - b.score)[0].i
 }
@@ -92,7 +157,7 @@ export function puzzle(lang: string, index: number, difficulty: number) {
     options: shuffled([...needed, ...extras]),
     meanings: shuffled([
       index,
-      ...shuffled(concepts.map((_, i) => i).filter((i) => i !== index)).slice(0, 2),
+      ...shuffled(pack.entries.map((_, i) => i).filter((i) => i !== index)).slice(0, 2),
     ]),
   }
 }
@@ -106,17 +171,27 @@ export function answered(
   const id = token(data.lang, index),
     old = data.history[id]
   const tries = (old?.tries || 0) + 1
-  const turn = concepts.reduce((s, _, i) => s + (data.history[token(data.lang, i)]?.tries || 0), 1)
+  const turn = deckFor(data.lang).reduce(
+    (s, _, i) => s + (data.history[token(data.lang, i)]?.tries || 0),
+    1,
+  )
   const stage = !correct
     ? 0
-    : quiz
+    : quiz || old?.meaningKnown
       ? 2
       : !old?.stage
         ? 1
         : old.stage === 2 && old.due <= now
           ? 3
           : old.stage
-  const due = stage === 3 ? now + 7 * day : stage === 2 ? (quiz ? now + day : old.due) : 0
+  const due =
+    stage === 3
+      ? now + 7 * day
+      : stage === 2
+        ? quiz || old?.meaningKnown
+          ? now + day
+          : old.due
+        : 0
   const entry = { stage, due, tries, turn: turn + (correct ? 3 : 1), miss: !correct }
   const today = localDay()
   return {
@@ -125,8 +200,39 @@ export function answered(
     history: { ...data.history, [id]: entry },
   }
 }
-export function useStudy() {
-  const [data, save] = useState(load)
+let audioContext: AudioContext | undefined
+export function feedback(correct: boolean, enabled: boolean) {
+  if (!enabled) return
+  try {
+    navigator.vibrate?.(correct ? 14 : 26)
+    if (!window.AudioContext) return
+    const ctx = (audioContext ??= new AudioContext())
+    if (ctx.state === 'suspended') void ctx.resume().catch(() => {})
+    const note = ctx.createOscillator(),
+      volume = ctx.createGain()
+    note.frequency.setValueAtTime(correct ? 660 : 260, ctx.currentTime)
+    note.frequency.exponentialRampToValueAtTime(correct ? 880 : 196, ctx.currentTime + 0.08)
+    volume.gain.setValueAtTime(0.035, ctx.currentTime)
+    volume.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.15)
+    note.connect(volume).connect(ctx.destination)
+    note.start()
+    note.stop(ctx.currentTime + 0.16)
+  } catch {}
+}
+export function useStudy(legacy: Legacy) {
+  const [data, save] = useState(() => migrate(load(), legacy))
+  function battleWord(text: string, ok: boolean) {
+    const index = words.findIndex((w) => w.text === text)
+    if (index < 0) return
+    save((prev) => {
+      const english = { ...prev, lang: 'en' }
+      const id = token('en', index + startEnglish)
+      const next = answered(english, index + startEnglish, ok, false)
+      // A timed hint cannot replace a delayed recall test.
+      if (ok && prev.history[id]?.stage >= 2) next.history[id] = prev.history[id]
+      return { ...next, lang: prev.lang }
+    })
+  }
   const [blocked, block] = useState(false)
   const [voices, list] = useState<SpeechSynthesisVoice[]>([])
   const [notice, notify] = useState('')
@@ -185,6 +291,6 @@ export function useStudy() {
       stars: data.stars.includes(id) ? data.stars.filter((k) => k !== id) : [...data.stars, id],
     })
   }
-  return { data, patch, pack, speak, star, voices, blocked, notice, streak, mastered }
+  return { data, patch, battleWord, pack, speak, star, voices, blocked, notice, streak, mastered }
 }
 export type Study = ReturnType<typeof useStudy>

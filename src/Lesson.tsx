@@ -2,7 +2,19 @@ import { useState, useEffect, useRef, type PointerEvent } from 'react'
 import { ArrowRight, Bookmark, Check, ChevronDown, Volume2, Undo2, X } from 'lucide-react'
 import { Artwork } from './Artwork'
 import { concepts, levels } from './lessons'
-import { answered, nextCard, puzzle, token, type Study } from './study'
+import { firstGuess } from './league'
+import { words } from './content'
+import { chapters } from './journey'
+import {
+  position,
+  completeWord,
+  feedback,
+  answered,
+  nextCard,
+  puzzle,
+  token,
+  type Study,
+} from './study'
 
 export function Lesson({
   study,
@@ -12,12 +24,19 @@ export function Lesson({
 }: {
   study: Study
   difficulty: () => void
-  forced: number | null
+  forced: number[] | null
   finish: () => void
 }) {
   const { data, pack, patch, speak, star } = study
-  const [i, set] = useState(() => forced ?? nextCard(data))
-  const [quiz, mode] = useState(() => data.history[token(pack.id, i)]?.stage === 1)
+  const journey = data.mode === 'Journey'
+  const path = position(data)
+  const [completed, celebrate] = useState<number | null>(() =>
+    journey && path.at >= path.length ? path.levels : null,
+  )
+  const [i, set] = useState(() =>
+    journey ? path.start + Math.min(path.at, path.length - 1) : (forced?.[0] ?? nextCard(data)),
+  )
+  const [quiz, mode] = useState(() => !journey && data.history[token(pack.id, i)]?.stage === 1)
   const [task, change] = useState(() => puzzle(pack.id, i, data.level))
   const [used, pick] = useState<number[]>([])
   const [result, show] = useState<boolean | null>(null)
@@ -31,18 +50,38 @@ export function Lesson({
   const locked = result !== null
   const resolved = locked && settled
   const saved = data.stars.includes(token(pack.id, i))
-  const pending = resolved ? nextCard(data) : null
+  const index = i - path.start
+  const last = journey && result && (index + 1) % path.size === 0
+  const pending =
+    resolved && !last
+      ? journey
+        ? i + Number(result)
+        : forced
+          ? (forced[1] ?? null)
+          : nextCard(data)
+      : null
   const peek =
-    pending !== null && data.history[token(pack.id, pending)]?.stage !== 1 ? pending : null
+    pending !== null && (journey || data.history[token(pack.id, pending)]?.stage !== 1)
+      ? pending
+      : null
   const card = useRef<HTMLDivElement>(null)
   const next = useRef<HTMLButtonElement>(null)
-  const count = concepts.filter((_, j) => data.history[token(pack.id, j)]).length
+  const count = pack.entries.filter((_, j) => data.history[token(pack.id, j)]).length
   const upper = (c: string) => (c === 'ß' ? 'ẞ' : c.toLocaleUpperCase(pack.locale))
-  const step = count + Number(!data.history[token(pack.id, i)])
-  function answer(ok: boolean) {
+  const step = journey ? (index % path.size) + 1 : count + Number(!data.history[token(pack.id, i)])
+  const total = journey ? path.size : pack.entries.length
+  const progressStart = journey ? i - step + 1 : 0
+  function answer(ok: boolean, ids: number[] = []) {
     if (locked) return
     show(ok)
-    patch(answered(data, i, ok, quiz))
+    const updated = answered(data, i, ok, quiz)
+    patch(journey && ok ? completeWord(updated, i) : updated)
+    feedback(ok, data.feedback)
+    if (typeof scene === 'number' && !quiz) {
+      const wrong = ids.findIndex((id, n) => upper(options[id]) !== upper(letters[gaps[n]]))
+      const n = wrong < 0 ? 0 : wrong
+      firstGuess({ ...words[scene], gap: gaps[n] }, upper(options[ids[n]]))
+    }
     if (data.audio) speak(word, pack.id, true)
   }
   useEffect(() => {
@@ -71,7 +110,10 @@ export function Lesson({
     const ids = [...used, n]
     pick(ids)
     if (ids.length === gaps.length)
-      answer(ids.every((id, j) => upper(options[id]) === upper(letters[gaps[j]])))
+      answer(
+        ids.every((id, j) => upper(options[id]) === upper(letters[gaps[j]])),
+        ids,
+      )
   }
   function advance(dir = -1) {
     if (!resolved || moving) return
@@ -82,10 +124,11 @@ export function Lesson({
     if (!moving) return
     const t = setTimeout(
       () => {
-        const j = nextCard(data)
+        if (last) celebrate((index + 1) / path.size)
+        const j = pending ?? i
         if (forced !== null) finish()
         set(j)
-        mode(data.history[token(pack.id, j)]?.stage === 1)
+        mode(!journey && data.history[token(pack.id, j)]?.stage === 1)
         change(puzzle(pack.id, j, data.level))
         pick([])
         show(null)
@@ -104,6 +147,7 @@ export function Lesson({
   useEffect(() => {
     function key(e: KeyboardEvent) {
       if (
+        completed !== null ||
         document.querySelector('dialog[open],.dockOpen') ||
         e.altKey ||
         e.metaKey ||
@@ -140,6 +184,42 @@ export function Lesson({
     start.current = null
     if (Math.abs(diff) > 60 && e.type !== 'pointercancel') advance(Math.sign(diff))
     else shift({ x: 0, y: 0 })
+  }
+  if (completed !== null) {
+    const end = completed === path.levels
+    return (
+      <section className="journeyFinish" role="status">
+        <div className="postcard">
+          <Artwork scene={concepts[path.start + (completed - 1) * path.size][0]} />
+        </div>
+        <h1>{end ? 'Journey complete' : 'Level ' + completed + ' complete'}</h1>
+        <p>
+          {completed * path.size} of {path.length} words · {pack.name}
+        </p>
+        <button
+          className="ink"
+          onClick={() => {
+            if (end) patch({ mode: 'Flashcards' })
+            else {
+              const j = path.start + completed * path.size
+              set(j)
+              change(puzzle(pack.id, j, data.level))
+              celebrate(null)
+            }
+          }}
+        >
+          {end
+            ? 'Review in Flashcards'
+            : 'Next level' + (pack.id === 'en' ? ' · ' + chapters[completed] : '')}{' '}
+          <ArrowRight size={18} />
+        </button>
+        {!end && (
+          <button className="plain" onClick={() => patch({ mode: 'Flashcards' })}>
+            Review in Flashcards <ArrowRight size={16} />
+          </button>
+        )}
+      </section>
+    )
   }
   const title =
     quiz && !resolved
@@ -191,7 +271,8 @@ export function Lesson({
           )}
           {resolved && (
             <div className="swipeHint" aria-hidden="true">
-              Swipe for next word <ArrowRight size={14} />
+              {forced?.length === 1 ? 'Swipe to finish' : 'Swipe to continue'}{' '}
+              <ArrowRight size={14} />
             </div>
           )}
           <button
@@ -216,23 +297,39 @@ export function Lesson({
             {!resolved && !quiz && <ChevronDown size={15} />}
           </button>
           <div className="steps" aria-hidden="true">
-            {concepts.map((_, j) => (
-              <i
-                key={j}
-                className={
-                  j === i && !locked
-                    ? 'current'
-                    : data.history[token(pack.id, j)]?.miss
-                      ? 'retry'
-                      : data.history[token(pack.id, j)]
-                        ? 'hit'
-                        : ''
-                }
-              />
-            ))}
+            {journey || total <= 12 ? (
+              Array.from({ length: total }, (_, j) => {
+                const n = progressStart + j
+                const item = data.history[token(pack.id, n)]
+                return (
+                  <i
+                    key={n}
+                    className={
+                      n === i && !locked
+                        ? 'current'
+                        : journey
+                          ? n < i || (n === i && result)
+                            ? 'hit'
+                            : n === i && locked
+                              ? 'retry'
+                              : ''
+                          : item?.miss
+                            ? 'retry'
+                            : item
+                              ? 'hit'
+                              : ''
+                    }
+                  />
+                )
+              })
+            ) : (
+              <div className="longTrack">
+                <i style={{ width: (100 * step) / total + '%' }} />
+              </div>
+            )}
           </div>
           <span>
-            {step} / {concepts.length}
+            {step} / {total}
           </span>
         </div>
         {resolved ? (
@@ -254,7 +351,14 @@ export function Lesson({
               {pack.id !== 'en' && <small>{translation}</small>}
             </div>
             <button ref={next} disabled={moving} className="ink" onClick={() => advance(-1)}>
-              Next word <ArrowRight size={19} />
+              {forced?.length === 1
+                ? 'Back to library'
+                : last
+                  ? 'Finish level'
+                  : journey && !result
+                    ? 'Try again'
+                    : 'Next word'}{' '}
+              <ArrowRight size={19} />
             </button>
           </div>
         ) : quiz ? (

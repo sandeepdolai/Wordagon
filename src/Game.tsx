@@ -1,19 +1,26 @@
 import React, { useEffect, useState } from 'react'
-import { X, Check, Delete, Clock3 } from 'lucide-react'
+import { X, Check, Clock3 } from 'lucide-react'
+import { Artwork } from './Artwork'
 import { firstGuess } from './league'
-import { bots, shuffled, words, type Run, type Summary, type Word } from './content'
+import { bots, words, type Run, type Summary, type Word } from './content'
 
+export function BattleArt({ clue }: { clue: string }) {
+  const scene = words.findIndex((w) => w.clue === clue)
+  return scene < 0 ? null : (
+    <div className="battleArt" key={scene}>
+      <Artwork scene={scene} />
+    </div>
+  )
+}
 const keys = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM']
 export function Keyboard({
   choose,
   letter,
   correct,
-  backspace,
 }: {
   choose: (key: string) => void
   letter: string
   correct: boolean
-  backspace?: () => void
 }) {
   return (
     <div className="keyboard">
@@ -29,11 +36,6 @@ export function Keyboard({
               {k}
             </button>
           ))}
-          {backspace && i === 2 && (
-            <button aria-label="Delete letter" onClick={backspace}>
-              <Delete size={20} />
-            </button>
-          )}
         </div>
       ))}
     </div>
@@ -55,7 +57,7 @@ export function Tiles({ word, value, won }: { word: Word; value: string; won: bo
     >
       {[...word.text].map((c, i) => (
         <span key={i} className={i === word.gap ? (won ? 'yes' : 'gap') : ''}>
-          {i === word.gap ? value || '?' : c}
+          {i === word.gap ? value || '' : c}
         </span>
       ))}
     </div>
@@ -89,13 +91,12 @@ type GameProps = {
   run: Run
   close: () => void
   finish: (summary: Summary) => void
-  record: (word: Word, position: number) => void
+  record: (word: string, correct: boolean) => void
 }
 export function Game({ run, close, finish, record }: GameProps) {
   const { mode, deck, offset, seconds, opponent } = run
   const versus = mode === 'Bot Battle',
     speed = mode === 'Speed Run'
-  const timed = versus || speed
   const [start] = useState(() => Date.now())
   const [now, clock] = useState(start)
   const [schedule] = useState(() => botSchedule(run, start))
@@ -128,7 +129,7 @@ export function Game({ run, close, finish, record }: GameProps) {
       if (key === 'Enter') next(p, at)
       return
     }
-    if (timed && remaining(p, at) === 0) return
+    if (remaining(p, at) === 0) return
     if (key === 'Reset') {
       change({ ...p, last: '', hint: '' })
       return
@@ -136,7 +137,7 @@ export function Game({ run, close, finish, record }: GameProps) {
     if (!/^[A-Z]$/.test(key)) return
     firstGuess(w, key)
     const correct = key === w.text[w.gap]
-    if (correct) record(w, p.pos + 1)
+    if (!p.last || correct) record(w.text, correct)
     const last = correct && p.pos === total - 1
     change({
       ...p,
@@ -145,16 +146,15 @@ export function Game({ run, close, finish, record }: GameProps) {
       hits: p.hits + Number(correct),
       errors: p.errors + Number(!correct),
       hint: correct ? 'Correct! +100 points' : 'Try another letter.',
-      ended: timed && last ? at : 0,
-      moveAt: correct && timed ? at + 230 : 0,
+      ended: last ? at : 0,
+      moveAt: correct ? at + 230 : 0,
     })
   }
 
   useEffect(() => {
-    if (!timed) return
     const timer = setInterval(() => clock(Date.now()), 50)
     return () => clearInterval(timer)
-  }, [timed])
+  }, [])
   useEffect(() => {
     function keyDown(e: KeyboardEvent) {
       if (e.repeat || e.altKey || e.ctrlKey || e.metaKey) return
@@ -179,11 +179,12 @@ export function Game({ run, close, finish, record }: GameProps) {
 
   useEffect(() => {
     const p = me
-    if (timed && p.pos < total) {
+    if (p.pos < total) {
       if (p.moveAt) {
         if (now >= p.moveAt) next(p, p.moveAt)
       } else if (!speed && !p.ended && remaining(p, now) === 0) {
         const word = deck[p.pos]
+        if (!p.last) record(word.text, false)
         change({
           ...p,
           last: word.text[word.gap],
@@ -215,7 +216,7 @@ export function Game({ run, close, finish, record }: GameProps) {
     const select = (letter: string) => enter(letter)
     const question = Math.min(total, p.pos + 1)
     return (
-      <section className={'board ' + (timed ? 'timed' : '')} aria-label={mode}>
+      <section className="board timed" aria-label={mode}>
         <div className="topline">
           <button aria-label="Close game" onClick={close}>
             <X size={16} strokeWidth={2.25} />
@@ -239,14 +240,12 @@ export function Game({ run, close, finish, record }: GameProps) {
         )}
         {w ? (
           <>
-            {timed && (
-              <div className={'timer ' + (left <= 3000 ? 'bad' : '')}>
-                <Clock3 size={16} />
-                {Math.ceil(left / 1000)}s{!speed && <Bar fraction={left / (seconds * 1000)} />}
-              </div>
-            )}
+            <div className={'timer ' + (left <= 3000 ? 'bad' : '')}>
+              <Clock3 size={16} />
+              {Math.ceil(left / 1000)}s{!speed && <Bar fraction={left / (seconds * 1000)} />}
+            </div>
+            <BattleArt clue={w.clue} />
             <div className="clue">
-              <small>COMPLETE THE WORD</small>
               <p>{w.clue}</p>
             </div>
             <Tiles word={w} value={p.last} won={p.correct} />
@@ -254,21 +253,6 @@ export function Game({ run, close, finish, record }: GameProps) {
               <span key={p.last + p.errors}>{p.hint || 'Choose the missing letter.'}</span>
             </div>
             <Keyboard choose={select} letter={p.last} correct={p.correct} />
-            {!timed && (
-              <button
-                className={'round-action ' + (p.correct ? 'primary' : '')}
-                onClick={() => select(p.correct ? 'Enter' : 'Reset')}
-              >
-                <span>
-                  {p.correct
-                    ? question === total
-                      ? 'View results'
-                      : 'Continue'
-                    : 'Reset challenge'}
-                </span>
-                <kbd aria-hidden="true">{p.correct ? 'Enter' : <Delete size={15} />}</kbd>
-              </button>
-            )}
           </>
         ) : (
           <div className="wait">
@@ -281,116 +265,4 @@ export function Game({ run, close, finish, record }: GameProps) {
     )
   }
   return <main className="game">{board(me)}</main>
-}
-
-export function Review({
-  word,
-  spell,
-  done,
-  close,
-}: {
-  word: Word
-  spell: boolean
-  done: (pass: boolean) => void
-  close: () => void
-}) {
-  const [options] = useState(() =>
-    shuffled([word, ...shuffled(words.filter((w) => w !== word)).slice(0, 3)]),
-  )
-  const [input, set] = useState('')
-  const [answer, submit] = useState('')
-  const pass = answer === word.text
-  function type(k: string) {
-    if (answer) return
-    if (k === 'Backspace') set(input.slice(0, -1))
-    else if (k === 'Enter' && input.length === word.text.length) submit(input)
-    else if (/^[A-Z]$/.test(k) && input.length < word.text.length) set(input + k)
-  }
-  useEffect(() => {
-    function key(e: KeyboardEvent) {
-      if (e.key === 'Escape') return close()
-      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
-      if (answer && e.key === 'Enter') {
-        e.preventDefault()
-        return done(pass)
-      }
-      if (!spell || answer) return
-      if (e.key === 'Enter') e.preventDefault()
-      type(e.key.length === 1 ? e.key.toUpperCase() : e.key)
-    }
-    window.addEventListener('keydown', key)
-    return () => window.removeEventListener('keydown', key)
-  })
-  return (
-    <main className="game">
-      <section className="board review">
-        <div className="topline">
-          <button aria-label="Close review" onClick={close}>
-            <X size={18} />
-          </button>
-          Memory
-        </div>
-        <div className="clue">
-          <small>{spell ? 'SPELL THE WORD' : 'CHOOSE THE MEANING'}</small>
-          {spell ? <p>{word.clue}</p> : <h2>{word.text}</h2>}
-        </div>
-        {spell ? (
-          <>
-            <div className="letters">
-              {[...word.text].map((_, i) => (
-                <span
-                  key={i}
-                  className={
-                    answer
-                      ? input[i] === word.text[i]
-                        ? 'yes'
-                        : 'no'
-                      : i === input.length
-                        ? 'gap'
-                        : ''
-                  }
-                >
-                  {input[i] || ''}
-                </span>
-              ))}
-            </div>
-            <div className={'feedback ' + (pass ? 'good' : 'bad')} role="status">
-              {answer && (pass ? 'Correct!' : 'The word is ' + word.text + '.')}
-            </div>
-            <Keyboard choose={type} letter="" correct={false} backspace={() => type('Backspace')} />
-          </>
-        ) : (
-          <div className="list">
-            {options.map((option) => (
-              <button
-                key={option.text}
-                disabled={!!answer}
-                className={
-                  'row ' + (answer && option === word ? 'yes' : answer === option.text ? 'no' : '')
-                }
-                onClick={() => submit(option.text)}
-              >
-                {option.clue}
-              </button>
-            ))}
-          </div>
-        )}
-        {answer ? (
-          <button className="primary" onClick={() => done(pass)}>
-            {pass ? 'Correct · Continue' : 'Review again later'}
-          </button>
-        ) : (
-          spell && (
-            <button
-              className="primary"
-              disabled={input.length !== word.text.length}
-              onClick={() => submit(input)}
-            >
-              Check spelling
-            </button>
-          )
-        )}
-      </section>
-    </main>
-  )
 }

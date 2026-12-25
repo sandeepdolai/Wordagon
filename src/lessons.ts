@@ -1,4 +1,6 @@
-export const concepts = [
+import { words } from './content'
+import { journeyEntries } from './journey'
+const shared = [
   [
     'plane',
     'A vehicle with wings that flies through the sky.',
@@ -16,7 +18,20 @@ export const concepts = [
   ['book', 'A set of pages bound together for reading.', 'I read a book.'],
   ['rainbow', 'An arc of colors in the sky after rain.', 'A rainbow appears after the rain.'],
 ] as const
-export type Scene = (typeof concepts)[number][0]
+export type Scene = (typeof shared)[number][0] | number
+export const startEnglish = shared.length
+export const concepts: readonly (readonly [Scene, string, string])[] = [
+  ...shared,
+  ...words.map(({ clue }, i) => [i, clue, journeyEntries[i][2]] as const),
+]
+export function journeyPlan(lang: string) {
+  const english = lang === 'en'
+  const start = english ? startEnglish : 0,
+    length = english ? words.length : shared.length
+  const size = english ? 10 : 6
+  return { start, length, size, levels: Math.ceil(length / size) }
+}
+export const deckFor = (lang: string) => (lang === 'en' ? concepts : shared)
 type Pack = {
   id: string
   locale: string
@@ -48,6 +63,7 @@ export const packs: Pack[] = [
       ['tree', '/triː/', 'A bird sits in the tree.'],
       ['book', '/bʊk/', 'I read a book.'],
       ['rainbow', '/ˈreɪn.boʊ/', 'A rainbow appears after the rain.'],
+      ...journeyEntries,
     ],
   },
   {

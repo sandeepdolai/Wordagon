@@ -8,12 +8,15 @@ const server = await createServer({
   optimizeDeps: { noDiscovery: true },
 })
 after(async () => server.close())
-const { packs, concepts, roman, kana } = await server.ssrLoadModule('/src/lessons.ts')
+const { packs, deckFor, concepts, roman, kana } = await server.ssrLoadModule('/src/lessons.ts')
 const { answered, nextCard, token, puzzle } = await server.ssrLoadModule('/src/study.ts')
+const { migrate, defaults, position, completeWord, dueReviews } =
+  await server.ssrLoadModule('/src/study.ts')
+const { startEnglish } = await server.ssrLoadModule('/src/lessons.ts')
 const fresh = () => ({ lang: 'en', history: {}, days: [] })
 test('Language packs, gap boundaries, punctuation and duplicate letters', () => {
   for (const pack of packs) {
-    assert.equal(pack.entries.length, concepts.length)
+    assert.equal(pack.entries.length, deckFor(pack.id).length)
     for (const [index, [word]] of pack.entries.entries())
       for (let level = 0; level < 3; level++) {
         const { letters, gaps, options } = puzzle(pack.id, index, level)
@@ -61,4 +64,49 @@ test('Spelling needs a meaning quiz and another spelling check a day later', () 
   assert.equal(data.history[id].stage, 3)
   data = answered(data, 0, false, false, 86400012)
   assert.equal(data.history[id].stage, 0)
+})
+test('Migrates previous mastery, scheduled recall and saved cards exactly once', () => {
+  const legacy = {
+    progress: 7,
+    seen: ['JOYFUL', 'CURIOUS', 'PATIENT'],
+    memory: {
+      JOYFUL: { stage: 3, due: 0 },
+      CURIOUS: { stage: 2, due: 95000 },
+      PATIENT: { stage: 1, due: 0 },
+    },
+  }
+  const data = migrate({ ...defaults, stars: ['en-plane'] }, legacy)
+  assert.equal(data.history['en-0'].stage, 3)
+  assert.equal(data.history['en-1'].due, 95000)
+  assert.equal(position(data).at, 7)
+  assert.deepEqual(data.stars, ['en-plane'])
+  assert.equal(migrate(data, legacy), data)
+  const spelled = answered(data, startEnglish + 2, true, false, 10)
+  assert.equal(spelled.history['en-2'].stage, 2)
+  assert.equal(spelled.history['en-2'].due, 86400010)
+  assert.ok(!dueReviews(spelled, 11).includes(startEnglish + 2))
+})
+test('Journey and Flashcards share records, replay preserves unlocks, language paths stay independent', () => {
+  const d = completeWord(answered(defaults, startEnglish, true, false), startEnglish)
+  assert.equal(position(d).at, 1)
+  const quizzed = answered({ ...d, mode: 'Flashcards' }, startEnglish, true, true)
+  assert.equal(position(quizzed).at, 1)
+  assert.equal(quizzed.history['en-0'].stage, 2)
+  assert.equal(Object.keys(quizzed.history).length, 1)
+  const other = completeWord({ ...d, lang: 'ja' }, 0)
+  assert.equal(other.path.ja.at, 1)
+  assert.equal(other.path.en.at, 1)
+  const replay = completeWord({ ...d, path: { en: { at: 1, completed: 39 } } }, startEnglish + 1)
+  assert.equal(position(replay).completed, 39)
+})
+test('Meaning quizzes only sample the current language deck', () => {
+  for (const p of packs) {
+    for (let i = 0; i < p.entries.length; i++) {
+      const { meanings } = puzzle(p.id, i, 0)
+      assert.equal(new Set(meanings).size, 3)
+      assert.ok(meanings.includes(i))
+      assert.ok(meanings.every((n) => !!p.entries[n]))
+      assert.ok(p.entries[i].every(Boolean))
+    }
+  }
 })

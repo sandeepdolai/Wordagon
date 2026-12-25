@@ -223,11 +223,11 @@ export function Leaders({ play }: { play: () => void }) {
               </summary>
               <p>
                 Get the missing letter right on your first guess for 10 XP. Each word counts once
-                per day across Journey, Speed Run, Bot Battle and Memory practice.
+                per day across English Journey, its Flashcards, Speed Run and Bot Battle.
               </p>
               <p>
-                Illustrated lessons, multiplayer and review quizzes don’t count. Equal XP shares a place. The week resets
-                Monday at 00:00 UTC. Your mastery rank stays with you.
+                Other decks, multiplayer and meaning quizzes don’t count. Equal XP shares a place.
+                The week resets Monday at 00:00 UTC. Your mastery rank stays with you.
               </p>
               <p>
                 Scores start when you join. Use this browser to keep your player name. Connect

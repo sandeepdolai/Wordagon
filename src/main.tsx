@@ -4,11 +4,9 @@ import {
   Globe2,
   ChevronDown,
   ChartNoAxesColumn,
-  UserRound,
   Trophy,
   Settings,
   ArrowRight,
-  Brain,
   ChevronRight,
   ChevronLeft,
   LockKeyhole,
@@ -17,29 +15,21 @@ import {
   Smile,
   Bot,
   Target,
-  Clock3,
 } from 'lucide-react'
 import { Lobby, OnlineGame } from './Multiplayer'
 import { invite, saved, type Session } from './online'
 import { Badge } from './Badge'
-import { Game, Review } from './Game'
-import {
-  words,
-  ranks,
-  bots,
-  shuffled,
-  type Word,
-  type Mode,
-  type Run,
-  type Summary,
-} from './content'
-import { useStudy } from './study'
+import { Game } from './Game'
+import { words, ranks, bots, shuffled, type Mode, type Run, type Summary } from './content'
+import { ModeSwitch, Path } from './Path'
+import { feedback, useStudy } from './study'
 import { Lesson } from './Lesson'
 import { Sheet, Reader, Dial, Chart, Dock, Library, Stats, type Tab } from './Controls'
 import './style.css'
 import './desktop.css'
 import { Leaders } from './Leaders'
 import './studio.css'
+import './unified.css'
 
 type Screen =
   | 'Learn'
@@ -49,9 +39,7 @@ type Screen =
   | 'Leaders'
   | 'Battle'
   | 'Ranks'
-  | 'Profile'
   | 'Multiplayer'
-  | 'Memory'
   | 'Results'
 type Recall = { due: number; stage: number }
 type Profile = {
@@ -68,7 +56,6 @@ type Profile = {
 // Preserve progress from before the rename.
 const storage = 'wordagon-v2'
 const pageSize = 10
-const day = 86400000
 function load(): Profile {
   const p: Profile = {
     progress: 0,
@@ -109,10 +96,22 @@ function winner(r: Summary) {
 }
 function App() {
   const [p, update] = useState(load)
-  const study = useStudy()
+  const study = useStudy(p)
+  const { data, patch } = study
+  const [session, reset] = useState(0)
+  function selectMode(mode: typeof data.mode) {
+    if (mode === data.mode && forced === null) return
+    force(null)
+    patch({ mode })
+    reset((n) => n + 1)
+  }
+  function battleAttempt(text: string, correct: boolean) {
+    study.battleWord(text, correct)
+    feedback(correct, data.feedback)
+  }
   const [sheet, overlay] = useState('')
   const [menu, show] = useState('')
-  const [forced, force] = useState<number | null>(null)
+  const [forced, force] = useState<number[] | null>(null)
   function navigate(s: Screen) {
     show('')
     force(null)
@@ -148,20 +147,11 @@ function App() {
   }, [screen, match])
   const [game, start] = useState<Run | null>(null)
   const [result, setResult] = useState<Summary | null>(null)
-  const [review, openReview] = useState<Word | null>(null)
   const [temporary, temp] = useState(false)
-  const [now, setNow] = useState(Date.now)
-  const mastered = study.mastered + Object.values(p.memory).filter((r) => r.stage === 3).length
+  const mastered = study.mastered
   const tier = ranks.reduce((last, r, i) => (mastered >= r.min ? i : last), 0)
   const rank = ranks[tier],
     next = ranks[tier + 1]
-  const level = Math.min(words.length / pageSize, Math.floor(p.progress / pageSize) + 1)
-  const practiced = p.seen.map((key) => words.find((w) => w.text === key)!).filter(Boolean)
-  // Stage 1 tests spelling now. Stage 2 waits for a full day before recall.
-  const due = practiced.filter(
-    (w) => !p.memory[w.text] || (p.memory[w.text].due <= now && p.memory[w.text].stage < 3),
-  )
-  const waiting = practiced.filter((w) => p.memory[w.text]?.due > now && p.memory[w.text].stage < 3)
   const tweak = (values: Partial<Profile>) => update((old) => ({ ...old, ...values }))
   useEffect(() => {
     try {
@@ -176,38 +166,13 @@ function App() {
   }, [p])
   useEffect(() => {
     window.scrollTo(0, 0)
-    setNow(Date.now())
-    if (screen === 'Memory') {
-      const id = setInterval(() => setNow(Date.now()), 15000)
-      return () => clearInterval(id)
-    }
-  }, [screen, game, review, match])
-  function play(mode: Mode, replay = false) {
-    let deck = words.slice(0, pageSize),
-      offset = 0
-    if (mode === 'Journey') {
-      const position = replay || p.progress === words.length ? 0 : p.progress
-      offset = position % pageSize
-      deck = words.slice(position - offset, position - offset + pageSize)
-      if (!position && p.progress) tweak({ progress: 0 })
-    } else if (mode === 'Memory') {
-      deck = shuffled(practiced).slice(0, pageSize)
-      if (!deck.length) return play('Journey')
-    } else {
-      deck = shuffled(words)
-        .slice(0, mode === 'Speed Run' ? words.length : pageSize)
-        .map((w) => ({ ...w, gap: Math.floor(Math.random() * w.text.length) }))
-    }
-    if (screen === 'Results') go(mode === 'Bot Battle' ? 'Battle' : 'Learn')
-    start({ mode, deck, offset, seconds: p.seconds, opponent: p.opponent })
-  }
-  function record(w: Word, position: number) {
-    if (!game) return
-    update((old) => ({
-      ...old,
-      seen: old.seen.includes(w.text) ? old.seen : [...old.seen, w.text],
-      progress: game.mode === 'Journey' ? words.indexOf(game.deck[0]) + position : old.progress,
-    }))
+  }, [screen, game, match])
+  function play(mode: Mode) {
+    const deck = shuffled(words)
+      .slice(0, mode === 'Speed Run' ? words.length : pageSize)
+      .map((w) => ({ ...w, gap: Math.floor(Math.random() * w.text.length) }))
+    if (screen === 'Results') navigate(mode === 'Bot Battle' ? 'Battle' : 'Learn')
+    start({ mode, deck, offset: 0, seconds: p.seconds, opponent: p.opponent })
   }
   function finish(summary: Summary) {
     if (summary.mode === 'Speed Run') tweak({ best: Math.max(p.best, summary.correct) })
@@ -217,48 +182,28 @@ function App() {
     start(null)
     go('Results')
   }
-  function reviewed(pass: boolean) {
-    if (!review) return
-    const key = review.text,
-      old = p.memory[key]
-    if (pass) {
-      const stage = Math.min(3, (old?.stage || 0) + 1)
-      tweak({ memory: { ...p.memory, [key]: { stage, due: stage === 2 ? Date.now() + day : 0 } } })
-    } else if (old) {
-      const { [key]: removed, ...rest } = p.memory
-      tweak({ memory: rest })
-    }
-    openReview(null)
-  }
-  // Keep the game outside the shell so the global nav never covers the keys.
-  if (match) return <OnlineGame session={match} close={() => setMatch(null)} />
-  if (game) return <Game run={game} record={record} close={() => start(null)} finish={finish} />
-  if (review)
-    return (
-      <Review
-        word={review}
-        spell={!!p.memory[review.text]}
-        done={reviewed}
-        close={() => openReview(null)}
-      />
-    )
+  if (match)
+    return <OnlineGame session={match} record={battleAttempt} close={() => setMatch(null)} />
+  if (game)
+    return <Game run={game} record={battleAttempt} close={() => start(null)} finish={finish} />
   const active: Tab =
-    screen === 'Multiplayer'
-      ? 'Battle'
-      : screen === 'Chart'
-        ? 'Library'
-        : ['Memory', 'Leaders', 'Ranks'].includes(screen)
-          ? 'Progress'
-          : screen === 'Results'
-            ? 'Learn'
-            : (screen as Tab)
+    screen === 'Chart'
+      ? 'Library'
+      : screen === 'Ranks'
+        ? 'Progress'
+        : ['Leaders', 'Multiplayer', 'Results'].includes(screen)
+          ? 'Battle'
+          : (screen as Tab)
   const rankCard = (
     <button
       className="rank-card panel"
+      aria-label={'Ranks, ' + rank.name + ', ' + mastered + ' words mastered'}
       onClick={() => go('Ranks')}
       style={{ '--rank': rank.color } as React.CSSProperties}
     >
-      <small>YOUR RANK</small>
+      <small>
+        YOUR RANK <ChevronRight size={14} />
+      </small>
       <strong>{rank.name}</strong>
       <Badge tier={tier} />
       <span>
@@ -280,7 +225,6 @@ function App() {
       </span>
     </button>
   )
-  const complete = p.progress === words.length
   const multi = screen === 'Multiplayer'
   const timer = (
     <section className="panel time-options">
@@ -356,10 +300,7 @@ function App() {
   const rankList = (
     <>
       <h1>Ranks</h1>
-      <p>
-        Master a word by choosing its meaning, spelling it from memory and spelling it again at
-        least a day later.
-      </p>
+      <p>Spell a word, choose its meaning and spell it again at least a day later.</p>
       <div className="list">
         {ranks.map((r, i) => (
           <div key={r.name} className="row rank-row">
@@ -382,130 +323,30 @@ function App() {
         ))}
       </div>
       <p>
-        Ranks combine illustrated lessons and English Journey. There are {words.length} Journey
-        words and 72 illustrated entries in this release.
+        Your rank counts each mastered word once across both modes. There are 172 entries across six
+        languages. Silver starts at 500.
       </p>
       <button className="primary" onClick={() => go('Progress')}>
         View progress
       </button>
     </>
   )
-  const memory = (
-    <>
-      <h1>Memory</h1>
-      {!practiced.length ? (
-        <section className="panel info">
-          <Brain />
-          <h2>Your first word</h2>
-          <p>
-            Complete a word in Journey to add it here. Review its meaning and spelling to build your
-            rank.
-          </p>
-          <button className="primary" onClick={() => play('Journey')}>
-            Continue playing <ArrowRight size={18} />
-          </button>
-        </section>
-      ) : (
-        <>
-          <section className="panel info">
-            <h2>
-              {due.length
-                ? due.length + ' ready to review'
-                : waiting.length
-                  ? 'Recall scheduled'
-                  : 'All caught up'}
-            </h2>
-            <p>
-              {due.length
-                ? 'Choose the meaning, spell the word, then recall it again after 24 hours.'
-                : waiting.length
-                  ? 'Your next spelling check is due ' +
-                    new Date(
-                      Math.min(...waiting.map((w) => p.memory[w.text].due)),
-                    ).toLocaleString() +
-                    '.'
-                  : 'Keep practicing or discover more words in Journey.'}
-            </p>
-            {due.length > 0 && (
-              <button className="primary" onClick={() => openReview(due[0])}>
-                Start review <ArrowRight size={18} />
-              </button>
-            )}
-            <button className="plain" onClick={() => play('Memory')}>
-              Practice missing letters
-            </button>
-          </section>
-          <h2>Your vocabulary</h2>
-          <div className="list">
-            {practiced.map((w) => {
-              const r = p.memory[w.text],
-                isReady = due.includes(w)
-              return (
-                <button
-                  key={w.text}
-                  className="row word-row"
-                  disabled={!isReady}
-                  onClick={() => openReview(w)}
-                >
-                  <div>
-                    <b>{r && isReady ? 'Spelling challenge' : w.text.toLowerCase()}</b>
-                    <span>{w.clue}</span>
-                  </div>
-                  {isReady ? (
-                    <ChevronRight size={18} />
-                  ) : r.stage === 3 ? (
-                    <Check className="good" size={18} />
-                  ) : (
-                    <Clock3 size={18} />
-                  )}
-                </button>
-              )
-            })}
-          </div>
-        </>
-      )}
-    </>
-  )
-  const profile = (
-    <>
-      <div className="profile">
-        <div className="avatar">
-          <UserRound size={36} />
-        </div>
-        <h1>Guest player</h1>
+  const stats = (
+    <div className="stats">
+      <div className="panel">
+        <strong>{p.best}</strong>
+        <span>Speed Run best</span>
       </div>
-      <button className="menuRow" onClick={() => overlay('Reader settings')}>
-        <Settings /> Reader settings <ChevronRight />
-      </button>
-      {rankCard}
-      <div className="stats">
-        {[
-          [p.seen.length + Object.keys(study.data.history).length, 'Words practiced'],
-          [level, 'Journey level'],
-          [p.best, 'Speed Run best'],
-          [p.wins + ' / ' + p.matches, 'Bot battles won'],
-        ].map(([n, label]) => (
-          <div key={label} className="panel">
-            <strong>{n}</strong>
-            <span>{label}</span>
-          </div>
-        ))}
+      <div className="panel">
+        <strong>
+          {p.wins} / {p.matches}
+        </strong>
+        <span>Bot battles won</span>
       </div>
-      <button className="row" onClick={() => go('Memory')}>
-        <Brain size={20} />
-        Journey vocabulary
-        <ChevronRight size={16} />
-      </button>
-      <p>
-        {temporary || study.blocked
-          ? 'Storage is blocked. Progress lasts for this session.'
-          : 'Progress is saved in this browser on this device.'}
-      </p>
-    </>
+    </div>
   )
   function results(r: Summary) {
-    const speed = r.mode === 'Speed Run',
-      journey = r.mode === 'Journey'
+    const speed = r.mode === 'Speed Run'
     const win = winner(r),
       op = r.opponent
     const title = op
@@ -516,18 +357,10 @@ function App() {
           : op.name + ' wins'
       : speed
         ? 'Time’s up!'
-        : journey
-          ? 'Level complete!'
-          : 'Practice complete!'
+        : 'Practice complete!'
     return (
       <div className="results">
-        {journey ? (
-          <Badge tier={tier} />
-        ) : win > 0 ? (
-          <Trophy size={54} color="#e8b94f" />
-        ) : (
-          <Target size={54} />
-        )}
+        {win > 0 ? <Trophy size={54} color="#e8b94f" /> : <Target size={54} />}
         <h1>{title}</h1>
         <h2>
           {speed
@@ -553,7 +386,7 @@ function App() {
           </p>
         )}
         <button className="primary" onClick={() => play(r.mode)}>
-          {op ? 'Rematch' : journey && !complete ? 'Next level' : 'Play again'}
+          {op ? 'Rematch' : 'Play again'}
         </button>
         <button className="plain" onClick={() => go('Leaders')}>
           <ChartNoAxesColumn size={18} /> Weekly leaderboard
@@ -579,15 +412,17 @@ function App() {
           </svg>
           RikoWord
         </button>
-        <button
-          className="language"
-          aria-label={'Language, ' + study.pack.name}
-          onClick={() => overlay('Language')}
-        >
-          <Globe2 size={18} />
-          {study.pack.name}
-          <ChevronDown size={15} />
-        </button>
+        {['Learn', 'Progress', 'Library', 'Chart'].includes(screen) && (
+          <button
+            className="language"
+            aria-label={'Language, ' + study.pack.name}
+            onClick={() => overlay('Language')}
+          >
+            <Globe2 size={18} />
+            {study.pack.name}
+            <ChevronDown size={15} />
+          </button>
+        )}
         <button
           className="orb"
           aria-label="Reader settings"
@@ -596,6 +431,9 @@ function App() {
           <Settings size={21} />
         </button>
       </header>
+      {screen === 'Learn' && (
+        <ModeSwitch study={study} select={selectMode} levels={() => overlay('Journey levels')} />
+      )}
       <main
         key={screen}
         className={
@@ -606,21 +444,21 @@ function App() {
               : 'subpage ' + screen.toLowerCase() + '-page'
         }
       >
-        {['Memory', 'Multiplayer'].includes(screen) && (
-          <button
-            className="back"
-            onClick={() => navigate(screen === 'Memory' ? 'Progress' : 'Learn')}
-          >
+        {screen === 'Multiplayer' && (
+          <button className="back" onClick={() => navigate('Learn')}>
             <ChevronLeft size={17} />
-            {screen === 'Memory' ? 'Progress' : 'Learn'}
+            Learn
           </button>
         )}
         {screen === 'Learn' ? (
           <Lesson
-            key={study.pack.id + study.data.level}
+            key={[study.pack.id, data.level, data.mode, session].join('-')}
             study={study}
             forced={forced}
-            finish={() => force(null)}
+            finish={() => {
+              if (forced?.length === 1) navigate('Library')
+              else force(forced?.slice(1) ?? null)
+            }}
             difficulty={() => show('Difficulty')}
           />
         ) : screen === 'Library' ? (
@@ -629,7 +467,8 @@ function App() {
             study={study}
             chart={() => go('Chart')}
             practice={(i) => {
-              force(i)
+              patch({ mode: 'Flashcards' })
+              force(Array.isArray(i) ? i : [i])
               go('Learn')
             }}
           />
@@ -637,22 +476,23 @@ function App() {
           <Chart
             study={study}
             practice={() => {
-              study.patch({ lang: 'ja' })
+              study.patch({ lang: 'ja', mode: 'Flashcards' })
               navigate('Learn')
             }}
           />
         ) : screen === 'Progress' ? (
-          <Stats study={study} open={go} classic={() => play('Journey')} />
+          <Stats study={study} rank={rankCard} stats={stats} />
         ) : screen === 'Leaders' ? (
-          <Leaders play={() => play('Journey')} />
+          <Leaders
+            play={() => {
+              patch({ lang: 'en', mode: 'Journey' })
+              navigate('Learn')
+            }}
+          />
         ) : screen === 'Battle' || multi ? (
           battle
         ) : screen === 'Ranks' ? (
           rankList
-        ) : screen === 'Profile' ? (
-          profile
-        ) : screen === 'Memory' ? (
-          memory
         ) : (
           result && results(result)
         )}
@@ -667,7 +507,17 @@ function App() {
       />
       {sheet && (
         <Sheet title={sheet} close={close}>
-          {sheet === 'Language' ? (
+          {sheet === 'Journey levels' ? (
+            <Path
+              study={study}
+              choose={(at) => {
+                const completed = data.path[data.lang]?.completed || 0
+                patch({ path: { ...data.path, [data.lang]: { at, completed } } })
+                reset((n) => n + 1)
+                close()
+              }}
+            />
+          ) : sheet === 'Language' ? (
             <Dial
               study={study}
               done={() => {
@@ -680,7 +530,7 @@ function App() {
           )}
         </Sheet>
       )}
-      {(study.notice || study.blocked) && (
+      {(study.notice || study.blocked || temporary) && (
         <div className="snack" role="status">
           {study.notice || 'Storage blocked. Progress lasts for this session.'}
         </div>

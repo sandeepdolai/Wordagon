@@ -1,3 +1,4 @@
+import { JourneyScene } from './Sky'
 import { useId } from 'react'
 import type { Scene } from './lessons'
 
@@ -73,15 +74,24 @@ export function Artwork({ scene }: { scene: Scene }) {
     rain = scene === 'umbrella',
     water = scene === 'fish',
     lake = scene === 'boat'
-  const sky = night
-    ? ['#18214a', '#8162b6']
-    : rain
-      ? ['#5263a2', '#afdafa']
-      : water
-        ? ['#73e4e6', '#13679a']
-        : lake
-          ? ['#f5a784', '#ffe6b0']
-          : ['#51b5fb', '#d4f5ff']
+  const sky =
+    typeof scene === 'number'
+      ? [
+          ['#52aeff', '#eef9ff'],
+          ['#609cf3', '#ffe9bc'],
+          ['#61cdde', '#e1ffec'],
+          ['#9593ff', '#ffdfeb'],
+          ['#ff9b77', '#fff2ca'],
+        ][Math.floor(scene / 2) % 5]
+      : night
+        ? ['#18214a', '#8162b6']
+        : rain
+          ? ['#5263a2', '#afdafa']
+          : water
+            ? ['#73e4e6', '#13679a']
+            : lake
+              ? ['#f5a784', '#ffe6b0']
+              : ['#51b5fb', '#d4f5ff']
   const paint = (key: string) => 'url(#' + id + key + ')'
   return (
     <svg
@@ -175,6 +185,7 @@ export function Artwork({ scene }: { scene: Scene }) {
           ))}
         </g>
       )}
+      {typeof scene === 'number' && <JourneyScene index={scene} />}
       {scene === 'plane' && <Plane />}
       {scene === 'apple' && (
         <>

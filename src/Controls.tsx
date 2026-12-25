@@ -12,17 +12,16 @@ import {
   Volume2,
   Bookmark,
   Flame,
-  BookOpen,
-  Medal,
+  Vibrate,
   BarChart3,
-  Brain,
+  Search,
   Bot,
   Users,
   Zap,
   ArrowRight,
 } from 'lucide-react'
 import { packs, concepts, levels, kana, roman } from './lessons'
-import { token, type Study } from './study'
+import { dueReviews, position, token, type Study } from './study'
 import { Artwork } from './Artwork'
 
 export function Sheet({
@@ -119,6 +118,14 @@ export function Reader({
             onClick={() => patch({ audio: !data.audio })}
           >
             <Volume2 size={20} /> Auto-play <i />
+          </button>
+          <button
+            role="switch"
+            className="toggleVoice"
+            aria-checked={data.feedback}
+            onClick={() => patch({ feedback: !data.feedback })}
+          >
+            <Vibrate size={20} /> Sound & touch <i />
           </button>
           <label>
             Voice
@@ -316,18 +323,29 @@ export function Library({
   chart,
 }: {
   study: Study
-  practice: (i: number) => void
+  practice: (i: number | number[]) => void
   chart: () => void
 }) {
   const { pack, data, star, speak } = study
   const [filter, select] = useState(0)
   const [active, open] = useState<number | null>(null)
+  const due = dueReviews(data)
+  const [query, search] = useState('')
   const entries = pack.entries
     .map((_, i) => i)
     .filter(
       (i) =>
         !filter ||
-        (filter === 1 ? data.stars.includes(token(pack.id, i)) : data.history[token(pack.id, i)]),
+        (filter === 3
+          ? due.includes(i)
+          : filter === 1
+            ? data.stars.includes(token(pack.id, i))
+            : data.history[token(pack.id, i)]),
+    )
+    .filter((i) =>
+      [pack.entries[i][0], concepts[i][1], pack.entries[i][1]].some((text) =>
+        text.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()),
+      ),
     )
   return (
     <>
@@ -335,8 +353,18 @@ export function Library({
       <button className="menuRow" onClick={chart}>
         <b lang="ja">あ</b> Kana chart <ChevronRight />
       </button>
+      <label className="searchWords">
+        <Search size={19} />
+        <input
+          type="search"
+          placeholder={'Search ' + pack.name + ' words'}
+          aria-label="Search words"
+          value={query}
+          onChange={(e) => search(e.target.value)}
+        />
+      </label>
       <div className="segments">
-        {['All words', 'Saved', 'Practiced'].map((v, i) => (
+        {['All', 'Saved', 'Practiced', 'Review'].map((v, i) => (
           <button key={v} aria-pressed={filter === i} onClick={() => select(i)}>
             {v}
           </button>
@@ -344,10 +372,20 @@ export function Library({
       </div>
       {!entries.length && (
         <p>
-          {filter === 1
-            ? 'Tap the bookmark on a card to save it here.'
-            : 'Your answered words will appear here.'}
+          {query
+            ? 'No matching words.'
+            : filter === 3
+              ? 'No reviews due. Keep practicing in Learn.'
+              : filter === 1
+                ? 'Tap the bookmark on a card to save it here.'
+                : 'Your answered words will appear here.'}
         </p>
+      )}
+      {filter === 3 && entries.length > 0 && (
+        <button className="ink" onClick={() => practice(entries)}>
+          Start review · {entries.length}
+          <ArrowRight size={17} />
+        </button>
       )}
       <div className="inventory">
         {entries.map((i) => {
@@ -396,24 +434,29 @@ export function Library({
 }
 export function Stats({
   study,
-  open,
-  classic,
+  rank,
+  stats,
 }: {
   study: Study
-  open: (v: 'Ranks' | 'Memory' | 'Leaders') => void
-  classic: () => void
+
+  rank: ReactNode
+  stats: ReactNode
 }) {
   const { streak, data, pack } = study
-  const entries = concepts.map((_, i) => data.history[token(pack.id, i)]).filter(Boolean)
+  const path = position(data)
+  const entries = pack.entries.map((_, i) => data.history[token(pack.id, i)]).filter(Boolean)
   return (
     <>
       <h1>Progress</h1>
-      <div className="readout">
-        <Flame size={31} color="#F2B90C" />
-        <strong>
-          {streak} day{streak === 1 ? '' : 's'}
-        </strong>
-        <span>Practice streak</span>
+      <div className="progressCards">
+        {rank}
+        <div className="readout">
+          <Flame size={31} color="#F2B90C" />
+          <strong>
+            {streak} day{streak === 1 ? '' : 's'}
+          </strong>
+          <span>Practice streak</span>
+        </div>
       </div>
       <div className="summary">
         <h2>{pack.name}</h2>
@@ -423,28 +466,25 @@ export function Stats({
             <div key={v}>
               {v}
               <b>
-                {n} / {concepts.length}
+                {n} / {pack.entries.length}
               </b>
-              <progress max={concepts.length} value={n} />
+              <progress max={pack.entries.length} value={n} />
             </div>
           )
         })}
+        <div>
+          Journey{' '}
+          <b>
+            {path.completed} / {path.length}
+          </b>
+          <progress max={path.length} value={path.completed} />
+        </div>
         <p>
           Spell a word, choose its meaning, then spell it again at least a day later to master it.
         </p>
       </div>
-      <button className="menuRow" onClick={() => open('Ranks')}>
-        <Medal /> Ranks <ChevronRight />
-      </button>
-      <button className="menuRow" onClick={() => open('Leaders')}>
-        <BarChart3 /> Weekly leaderboard <ChevronRight />
-      </button>
-      <button className="menuRow" onClick={classic}>
-        <BookOpen /> English Journey <ChevronRight />
-      </button>
-      <button className="menuRow" onClick={() => open('Memory')}>
-        <Brain /> Journey review <ChevronRight />
-      </button>
+      {stats}
+      <p>Progress is saved in this browser on this device.</p>
     </>
   )
 }
@@ -453,9 +493,8 @@ const paths = [
   'M4 4V20M8 4V20M12 6V20M16 4L21 19',
   'M4 3L8 4L20 16L16 20L4 8ZM15 21L21 15M18 18L21 21M4 16L8 12M12 8L16 4L20 3L19 8L16 11M8 16L5 19M3 15L9 21M6 18L3 21',
   'M4 20V14M12 20V4M20 20V9',
-  'M17 8A5 5 0 1 1 7 8A5 5 0 1 1 17 8M3.5 21Q4 14 12 14Q20 14 20.5 21',
 ]
-const tabs = ['Learn', 'Library', 'Battle', 'Progress', 'Profile'] as const
+const tabs = ['Learn', 'Library', 'Battle', 'Progress'] as const
 export type Tab = (typeof tabs)[number]
 export function Dock({
   tab,
@@ -468,7 +507,7 @@ export function Dock({
   tab: Tab
   menu: string
   show: (s: string) => void
-  navigate: (v: Tab | 'Multiplayer') => void
+  navigate: (v: Tab | 'Multiplayer' | 'Leaders') => void
   study: Study
   speed: () => void
 }) {
@@ -481,7 +520,9 @@ export function Dock({
     const key = (e: KeyboardEvent) => {
       if (e.key === 'Escape') show('')
       if (e.key === 'Tab') {
-        const buttons = ref.current?.querySelectorAll('button')
+        const buttons = ref.current?.querySelectorAll<HTMLButtonElement>(
+          'button:not([tabindex="-1"])',
+        )
         if (!buttons) return
         const start = buttons[0],
           end = buttons[buttons.length - 1]
@@ -543,6 +584,9 @@ export function Dock({
                   }}
                 >
                   <Zap /> Speed run
+                </button>
+                <button onClick={() => navigate('Leaders')}>
+                  <BarChart3 /> Weekly leaderboard
                 </button>
               </>
             )}

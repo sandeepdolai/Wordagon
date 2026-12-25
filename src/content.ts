@@ -139,7 +139,7 @@ export function shuffled<T>(list: T[]) {
   }
   return result
 }
-export type Mode = 'Journey' | 'Bot Battle' | 'Speed Run' | 'Memory'
+export type Mode = 'Bot Battle' | 'Speed Run'
 export type Run = { mode: Mode; deck: Word[]; seconds: number; opponent: number; offset: number }
 export type Summary = {
   mode: Mode
