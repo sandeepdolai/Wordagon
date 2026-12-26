@@ -31,7 +31,7 @@ import { Artwork } from './Artwork'
 import type { Account } from './cloud'
 import { AuthSheet, type PreviewUser } from './AuthSheet'
 import { PlanSheet, planLabel, type PlanTier } from './PlanSheet'
-import { conceptText, nativeOptions, nativePronunciation } from './locales'
+import { chartReading, conceptText, nativeOptions, nativePronunciation } from './locales'
 
 export interface PreviewAuth {
   user: PreviewUser | null
@@ -378,7 +378,7 @@ export function Dial({
   )
 }
 export function Chart({ study, practice }: { study: Study; practice: () => void }) {
-  const { data, pack, patch, speak } = study
+  const { data, pack, patch, speak, native } = study
   const [tabsByLang, setTabsByLang] = useState<Record<string, number>>({})
   const tabs = charts[pack.id]
   const activeTab = pack.id === 'ja' ? Number(data.katakana) : tabsByLang[pack.id] || 0
@@ -389,6 +389,7 @@ export function Chart({ study, practice }: { study: Study; practice: () => void 
         {cells.map((cell, i) => {
           if (!cell) return <span key={i} />
           const [char, reading, say] = cell
+          const shown = chartReading(native, pack.id, activeTab, i, reading)
           return (
             <button
               key={char + i}
@@ -396,7 +397,7 @@ export function Chart({ study, practice }: { study: Study; practice: () => void 
               onClick={() => speak(say || char, pack.id)}
             >
               {char}
-              <small style={{ visibility: data.readings ? 'visible' : 'hidden' }}>{reading}</small>
+              <small style={{ visibility: data.readings ? 'visible' : 'hidden' }}>{shown}</small>
             </button>
           )
         })}

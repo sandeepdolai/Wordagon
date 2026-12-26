@@ -238,4 +238,31 @@ test('Native phonetic guides cover all 112 English words and all 12 shared words
   assert.equal(nativePronunciation('ko', 'en', 0), '에어플레인')
   assert.equal(nativePronunciation('en', 'ja', 0), 'hee-koh-kee')
 })
+test('All charts and word entries use plain readable pronunciations without IPA and localize by First Language', async () => {
+  const { chartReading, nativeOptions } = await server.ssrLoadModule('/src/locales/index.ts')
+  for (const pack of packs) {
+    for (const [, reading] of pack.entries) {
+      assert.ok(!/^\/.*\/$/.test(reading), `Found raw IPA in ${pack.id}: ${reading}`)
+    }
+    const pair = charts[pack.id]
+    pair.forEach(([, cells], tabIdx) => {
+      cells.forEach((cell, cellIdx) => {
+        if (!cell) return
+        const [, reading] = cell
+        assert.ok(!/^\/.*\/$/.test(reading), `Found raw IPA in chart ${pack.id}[${tabIdx}]: ${reading}`)
+        for (const nat of nativeOptions) {
+          const localized = chartReading(nat.id, pack.id, tabIdx, cellIdx, reading)
+          assert.ok(
+            localized.length > 0,
+            `Empty chartReading for native=${nat.id}, target=${pack.id}[${tabIdx}][${cellIdx}]`,
+          )
+        }
+      })
+    })
+  }
+  assert.equal(chartReading('en', 'en', 0, 0, 'ay'), 'ay')
+  assert.equal(chartReading('ja', 'en', 0, 0, 'ay'), 'エイ')
+  assert.equal(chartReading('ko', 'en', 0, 22, 'dubl-yu'), '더블유')
+  assert.equal(chartReading('de', 'en', 0, 6, 'jee'), 'dschih')
+})
 

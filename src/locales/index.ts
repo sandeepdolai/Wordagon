@@ -7,6 +7,7 @@ import { jaLocale } from './ja'
 import { koLocale } from './ko'
 import type { ConceptEntry, LocalePack, NativeLang, UiKey } from './types'
 import { getNativePhonetic } from './phonetics'
+import { getChartReading } from './charts'
 
 export type { NativeLang, UiKey, LocalePack, ConceptEntry }
 
@@ -200,4 +201,14 @@ export function nativePronunciation(
   index: number,
 ) {
   return getNativePhonetic(resolveNative(nativeLang), targetLang, index)
+}
+
+export function chartReading(
+  nativeLang: string | undefined,
+  targetLang: string,
+  tabIndex: number,
+  cellIndex: number,
+  fallback: string,
+) {
+  return getChartReading(resolveNative(nativeLang), targetLang, tabIndex, cellIndex, fallback)
 }
