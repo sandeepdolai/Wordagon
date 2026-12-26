@@ -67,7 +67,7 @@ html:has(dialog[open]) {
   font-size: 14px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  gap: 8px;
+  gap: 5px;
   flex: none;
 }
 .studio .orb {

@@ -15,7 +15,6 @@ import {
   Smile,
   Bot,
   Target,
-  Flame,
   Shield,
   Infinity as InfinityIcon,
 } from 'lucide-react'
@@ -482,18 +481,15 @@ function App() {
                 'headerVitals' +
                 (study.hasPlus ? ' plus' : study.shields.count === 0 ? ' empty' : '')
               }
-              aria-label={`Streak ${study.streak} ${study.streak === 1 ? 'day' : 'days'}, ${
-                study.hasPlus ? 'Unlimited shields' : `${study.shields.count} of 5 shields`
-              }`}
+              aria-label={
+                study.hasPlus
+                  ? `Unlimited shields, Streak ${study.streak} ${study.streak === 1 ? 'day' : 'days'}`
+                  : `${study.shields.count} of 5 shields, Streak ${study.streak} ${study.streak === 1 ? 'day' : 'days'}`
+              }
               onClick={() => overlay('Streak & Shields')}
             >
-              <span className="vitalItem flame">
-                <Flame size={15} />
-                <b>{study.streak}</b>
-              </span>
-              <i className="vitalSep" aria-hidden="true" />
               <span className="vitalItem shield">
-                {study.hasPlus ? <InfinityIcon size={15} /> : <Shield size={15} />}
+                {study.hasPlus ? <InfinityIcon size={16} /> : <Shield size={16} />}
                 <b>{study.hasPlus ? 'Plus' : study.shields.count}</b>
               </span>
             </button>
