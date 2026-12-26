@@ -185,28 +185,6 @@ html:has(dialog[open]) {
   gap: 6px 10px;
   margin-top: 2px;
 }
-.hintChip {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 34px;
-  padding: 4px 14px;
-  margin: -10px auto 14px;
-  border-radius: 999px;
-  background: var(--key);
-  color: var(--muted);
-  font-size: 13px;
-  font-weight: 560;
-}
-.hintChip.open {
-  background: color-mix(in srgb, var(--sky) 14%, transparent);
-  color: color-mix(in srgb, var(--sky) 84%, var(--text));
-}
-:root.light .hintChip.open {
-  color: #1d62c8;
-  background: color-mix(in srgb, var(--sky) 11%, transparent);
-}
 .leaving .picture {
   opacity: 0;
   transition:

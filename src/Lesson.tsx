@@ -7,7 +7,6 @@ import {
   Crown,
   RotateCcw,
   ShieldAlert,
-  Sparkles,
   Volume2,
   Undo2,
   X,
@@ -52,7 +51,6 @@ export function Lesson({
   )
   const [recharging, setRecharging] = useState(false)
   const [earnedShield, setEarnedShield] = useState(false)
-  const [showHint, setShowHint] = useState(false)
   const [i, set] = useState(() =>
     journey ? path.start + Math.min(path.at, path.length - 1) : (forced?.[0] ?? nextCard(data)),
   )
@@ -99,7 +97,6 @@ export function Lesson({
     const target = seenIndex >= 0 ? seenIndex : path.start
     setRecharging(true)
     setEarnedShield(false)
-    setShowHint(false)
     set(target)
     mode(false)
     change(puzzle(pack.id, target, 0))
@@ -180,7 +177,6 @@ export function Lesson({
         change(puzzle(pack.id, j, data.level))
         pick([])
         show(null)
-        setShowHint(false)
         setEarnedShield(false)
         settle(false)
         move(false)
@@ -495,17 +491,6 @@ export function Lesson({
         ) : (
           <>
             <h1 className="lessonClue">{meaning}</h1>
-            <button
-              type="button"
-              className={'hintChip' + (showHint ? ' open' : '')}
-              aria-expanded={showHint}
-              onClick={() => setShowHint((v) => !v)}
-            >
-              <Sparkles size={14} />
-              <span lang={showHint && pronounce ? native : pack.id}>
-                {showHint ? (pronounce ? `${pronounce} · ${reading}` : reading) : 'Sound hint'}
-              </span>
-            </button>
             <div
               className={locked ? 'spelling finalTile' : 'spelling'}
               lang={pack.id}
