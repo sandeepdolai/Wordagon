@@ -1,8 +1,8 @@
 import { Check, LockKeyhole, Layers, Route, ChevronDown } from 'lucide-react'
 import { position, type Study } from './study'
+import { chapters } from './journey'
 import { Artwork } from './Artwork'
 import { concepts } from './lessons'
-import { chapterName, t } from './locales'
 
 export function ModeSwitch({
   study,
@@ -14,7 +14,6 @@ export function ModeSwitch({
   levels: () => void
 }) {
   const { mode } = study.data
-  const { native } = study
 
   return (
     <div className="modeLine">
@@ -22,11 +21,11 @@ export function ModeSwitch({
         <i className={mode === 'Journey' ? 'right' : ''} />
         <button aria-pressed={mode === 'Flashcards'} onClick={() => select('Flashcards')}>
           <Layers size={16} />
-          {t(native, 'flashcards')}
+          Flashcards
         </button>
         <button aria-pressed={mode === 'Journey'} onClick={() => select('Journey')}>
           <Route size={16} />
-          {t(native, 'journey')}
+          Journey
         </button>
       </div>
       <button
@@ -36,7 +35,7 @@ export function ModeSwitch({
         onClick={levels}
         aria-label="Journey levels"
       >
-        {t(native, 'levels')}
+        Levels
         <ChevronDown size={15} />
       </button>
     </div>
@@ -44,7 +43,6 @@ export function ModeSwitch({
 }
 export function Path({ study, choose }: { study: Study; choose: (position: number) => void }) {
   const { lang } = study.data
-  const { native } = study
   const { completed, at, levels, size, start } = position(study.data)
   return (
     <div className="routeList">
@@ -64,19 +62,19 @@ export function Path({ study, choose }: { study: Study; choose: (position: numbe
               <Artwork scene={concepts[start + offset][0]} />
             </span>
             <span>
-              {t(native, 'levelWord')} {n + 1}
+              Level {n + 1}
               <small>
-                {lang === 'en' ? chapterName(native, n) : n === 0 ? t(native, 'everydayWords') : t(native, 'aroundUs')}
+                {lang === 'en' ? chapters[n] : n === 0 ? 'Everyday words' : 'Around us'}
               </small>
             </span>
             {locked ? (
               <LockKeyhole size={17} />
             ) : here ? (
-              <b>{offset === at ? t(native, 'startWord') : t(native, 'resumeWord')}</b>
+              <b>{offset === at ? 'Start' : 'Resume'}</b>
             ) : finished ? (
               <Check size={19} />
             ) : (
-              <b>{t(native, 'startWord')}</b>
+              <b>Start</b>
             )}
           </button>
         )

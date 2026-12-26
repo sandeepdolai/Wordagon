@@ -1,6 +1,5 @@
 import { Crown, Flame, Infinity as InfinityIcon, RotateCcw, Shield, ShieldAlert, Snowflake } from 'lucide-react'
 import { maxShields, type Study } from './study'
-import { t } from './locales'
 
 function formatCountdown(ms: number) {
   const totalSec = Math.max(1, Math.ceil(ms / 1000))
@@ -36,11 +35,11 @@ export function StreakSheet({
   onOpenPlus: () => void
   onStartReview: () => void
 }) {
-  const { streak, practicedToday, protectedGap, shields, hasPlus, data, native } = study
+  const { streak, practicedToday, protectedGap, shields, hasPlus, data } = study
   const week = recentWeek(data.days)
 
   return (
-    <section className="streakShell" aria-label={t(native, 'streakSheetTitle')}>
+    <section className="streakShell" aria-label="Streak and shields">
       <div className="streakCard">
         <div className="streakTop">
           <span className={'streakFlameBadge' + (streak > 0 ? ' active' : '')} aria-hidden="true">
@@ -49,14 +48,14 @@ export function StreakSheet({
           <div className="streakMeta">
             <div className="streakTitleLine">
               <strong>
-                {streak} {streak === 1 ? t(native, 'daySingular') : t(native, 'dayPlural')}
+                {streak} day{streak === 1 ? '' : 's'}
               </strong>
               <span className={'streakStatusTag' + (practicedToday ? ' done' : protectedGap ? ' freeze' : '')}>
                 {practicedToday
-                  ? t(native, 'practicedToday')
+                  ? 'Practiced today'
                   : protectedGap
-                    ? t(native, 'savedByFreeze')
-                    : t(native, 'practiceOneToday')}
+                    ? 'Saved by Freeze'
+                    : 'Practice 1 word today'}
               </span>
             </div>
             <small>
@@ -89,9 +88,7 @@ export function StreakSheet({
             </span>
             <div>
               <strong>
-                {hasPlus
-                  ? t(native, 'unlimitedShields')
-                  : t(native, 'mistakeShieldsCount', { n: shields.count })}
+                {hasPlus ? 'Unlimited Shields' : `${shields.count} / ${maxShields} Mistake Shields`}
               </strong>
               <small>
                 {hasPlus
@@ -119,19 +116,21 @@ export function StreakSheet({
           </div>
         )}
 
-        <p className="shieldHint">{t(native, 'outOfShieldsDesc')}</p>
+        <p className="shieldHint">
+          All 6 languages, audio, and charts stay 100% free. If you run out of shields, review a learned word to earn +1 back or upgrade to Plus.
+        </p>
 
         {!hasPlus && (
           <div className="shieldActions">
             {shields.count < maxShields && (
               <button type="button" className="secondaryBtn" onClick={onStartReview}>
                 <RotateCcw size={15} />
-                {t(native, 'reviewToEarn')}
+                Review to earn +1
               </button>
             )}
             <button type="button" className="ink shieldPlusBtn" onClick={onOpenPlus}>
               <Crown size={16} />
-              {t(native, 'getUnlimited')}
+              Get Unlimited Shields
             </button>
           </div>
         )}
