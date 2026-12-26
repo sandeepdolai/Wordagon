@@ -364,7 +364,7 @@ export function Lesson({
         >
           {end
             ? 'Review in Flashcards'
-            : 'Next level' + (pack.id === 'en' ? ' · ' + chapters[completed] : '')}{' '}
+            : 'Next level · ' + chapters[completed]}{' '}
           <ArrowRight size={18} />
         </button>
         {!end && (

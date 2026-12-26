@@ -32,6 +32,7 @@ import type { Account } from './cloud'
 import { AuthSheet, type PreviewUser } from './AuthSheet'
 import { PlanSheet, planLabel, type PlanTier } from './PlanSheet'
 import { chartReading, conceptText, nativeOptions, nativePronunciation } from './locales'
+import { getFluencyRoadmap } from './fluency'
 
 export interface PreviewAuth {
   user: PreviewUser | null
@@ -817,6 +818,8 @@ export function Stats({
   const { streak, shields, hasPlus, data, pack } = study
   const path = position(data)
   const entries = pack.entries.map((_, i) => data.history[token(pack.id, i)]).filter(Boolean)
+  const practicedCount = entries.length
+  const roadmap = getFluencyRoadmap(pack.id)
   const userName = account.user?.displayName || preview.user?.name
   const userSub = account.user?.email || preview.user?.contact
   return (
@@ -860,6 +863,30 @@ export function Stats({
         <p>
           Spell a word, choose its meaning, then spell it again at least a day later to master it.
         </p>
+      </div>
+      <div className="fluencyCard">
+        <div className="fluencyHead">
+          <h2>Fluency roadmap</h2>
+          <span className="fluencyBadge">Foundation · {pack.entries.length} words</span>
+        </div>
+        {roadmap.tiers.map((t) => (
+          <div key={t.tier} className="fluencyTier">
+            <div className="fluencyTierTop">
+              <div>
+                <span className="fluencyTierPill">Tier {t.tier}</span>
+                <strong>{t.title}</strong>
+              </div>
+              <b>
+                {practicedCount} / {t.targetWords.toLocaleString()}
+              </b>
+            </div>
+            <div className="fluencyTierMeta">
+              <span>{t.rangeLabel}</span>
+              {t.note && <small>{t.note}</small>}
+            </div>
+            <progress max={t.targetWords} value={practicedCount} />
+          </div>
+        ))}
       </div>
       {stats}
       <button type="button" className="settingsShortcut" onClick={() => openSettings('home')}>

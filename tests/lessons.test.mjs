@@ -94,7 +94,7 @@ test('Journey and Flashcards share records, replay preserves unlocks, language p
   assert.equal(position(quizzed).at, 1)
   assert.equal(quizzed.history['en-0'].stage, 2)
   assert.equal(Object.keys(quizzed.history).length, 1)
-  const other = completeWord({ ...d, lang: 'ja' }, 0)
+  const other = completeWord({ ...d, lang: 'ja' }, startEnglish)
   assert.equal(other.path.ja.at, 1)
   assert.equal(other.path.en.at, 1)
   const replay = completeWord({ ...d, path: { en: { at: 1, completed: 39 } } }, startEnglish + 1)
@@ -283,5 +283,23 @@ test('Duolingo-style exercise rotation builds valid sentence word-banks and 4-pa
   assert.equal(p.right.length, 4)
   assert.ok(p.left.includes(0) && p.right.includes(0))
   assert.deepEqual([...p.left].sort((a, b) => a - b), [...p.right].sort((a, b) => a - b))
+})
+test('All 6 languages provide 112 words, 10 Journey levels, and 3-tier fluency roadmaps', async () => {
+  const { journeyPlan } = await server.ssrLoadModule('/src/lessons.ts')
+  const { getFluencyRoadmap } = await server.ssrLoadModule('/src/fluency.ts')
+  for (const pack of packs) {
+    assert.equal(pack.entries.length, 112, `Expected 112 words for ${pack.id}`)
+    const plan = journeyPlan(pack.id)
+    assert.equal(plan.start, 12)
+    assert.equal(plan.length, 100)
+    assert.equal(plan.levels, 10)
+    const roadmap = getFluencyRoadmap(pack.id)
+    assert.equal(roadmap.tiers.length, 3)
+    assert.equal(roadmap.tiers[0].targetWords, 3000)
+    assert.equal(roadmap.tiers[1].targetWords, 6000)
+    assert.equal(roadmap.tiers[2].targetWords, 10000)
+  }
+  assert.equal(getFluencyRoadmap('ja').tiers[0].note, 'JLPT N3')
+  assert.equal(getFluencyRoadmap('ko').tiers[0].note, 'TOPIK 3–4')
 })
 

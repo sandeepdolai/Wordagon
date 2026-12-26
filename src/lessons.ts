@@ -1,5 +1,6 @@
 import { words } from './content'
 import { journeyEntries } from './journey'
+import { journeyPackData, type JourneyPackTuple } from './journeyPacks'
 const shared = [
   [
     'plane',
@@ -24,14 +25,15 @@ export const concepts: readonly (readonly [Scene, string, string])[] = [
   ...shared,
   ...words.map(({ clue }, i) => [i, clue, journeyEntries[i][2]] as const),
 ]
-export function journeyPlan(lang: string) {
-  const english = lang === 'en'
-  const start = english ? startEnglish : 0,
-    length = english ? words.length : shared.length
-  const size = english ? 10 : 6
+export function journeyPlan(_lang: string) {
+  const start = startEnglish,
+    length = words.length
+  const size = 10
   return { start, length, size, levels: Math.ceil(length / size) }
 }
-export const deckFor = (lang: string) => (lang === 'en' ? concepts : shared)
+export const deckFor = (_lang: string) => concepts
+const toEntries = (list: readonly JourneyPackTuple[]): [string, string, string][] =>
+  list.map(([word, reading, example]) => [word, reading, example])
 type Pack = {
   id: string
   locale: string
@@ -89,6 +91,7 @@ export const packs: Pack[] = [
       ['árbol', 'ÁR·bol', 'Un pájaro está posado en el árbol.'],
       ['libro', 'LI·bro', 'Leo un libro.'],
       ['arcoíris', 'ar·co·Í·ris', 'Aparece un arcoíris después de la lluvia.'],
+      ...toEntries(journeyPackData.es),
     ],
   },
   {
@@ -112,6 +115,7 @@ export const packs: Pack[] = [
       ['arbre', 'ar·bre', 'Un oiseau est perché dans l’arbre.'],
       ['livre', 'li·vre', 'Je lis un livre.'],
       ['arc-en-ciel', 'arc-en-ciel', 'Un arc-en-ciel apparaît après la pluie.'],
+      ...toEntries(journeyPackData.fr),
     ],
   },
   {
@@ -136,6 +140,7 @@ export const packs: Pack[] = [
       ['き', 'ki', 'きに鳥がとまっています。'],
       ['ほん', 'hon', 'ほんを読みます。'],
       ['にじ', 'niji', '雨のあとににじが出ます。'],
+      ...toEntries(journeyPackData.ja),
     ],
   },
   {
@@ -159,6 +164,7 @@ export const packs: Pack[] = [
       ['Baum', 'BAUM', 'Ein Vogel sitzt im Baum.'],
       ['Buch', 'BUCH', 'Ich lese ein Buch.'],
       ['Regenbogen', 'RE·gen·bo·gen', 'Nach dem Regen erscheint ein Regenbogen.'],
+      ...toEntries(journeyPackData.de),
     ],
   },
   {
@@ -183,6 +189,7 @@ export const packs: Pack[] = [
       ['나무', 'namu', '새가 나무에 앉아 있어요.'],
       ['책', 'chaek', '책을 읽어요.'],
       ['무지개', 'mujigae', '비가 온 뒤에 무지개가 떠요.'],
+      ...toEntries(journeyPackData.ko),
     ],
   },
 ]

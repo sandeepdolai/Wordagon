@@ -1,4 +1,5 @@
 import type { NativeLang } from './types'
+import { journeyPackData } from '../journeyPacks'
 
 type TargetPackId = 'en' | 'es' | 'fr' | 'de' | 'ja' | 'ko'
 
@@ -1007,8 +1008,14 @@ export function getNativePhonetic(
     if (native === 'en') return ''
     return enPhonetics[native]?.[index] ?? ''
   }
-  const map = sharedPhonetics[targetLang as Exclude<TargetPackId, 'en'>]
-  return map?.[native]?.[index] ?? ''
+  const target = targetLang as Exclude<TargetPackId, 'en'>
+  if (index < 12) {
+    const map = sharedPhonetics[target]
+    return map?.[native]?.[index] ?? ''
+  }
+  const entry = journeyPackData[target]?.[index - 12]
+  if (!entry) return ''
+  return native === 'en' ? entry[3] : entry[1]
 }
 
 export const phoneticCatalog = { en: enPhonetics, shared: sharedPhonetics } as const
