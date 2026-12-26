@@ -157,9 +157,8 @@ html:has(dialog[open]) {
   cursor: grabbing;
 }
 .picture .mark,
-.picture .cardListen {
-  position: absolute;
-  top: 6%;
+.cardAudioGroup .cardListen,
+.cardAudioGroup .cardSlow {
   width: 43px;
   height: 43px;
   border-radius: 99px;
@@ -169,13 +168,34 @@ html:has(dialog[open]) {
   box-shadow: 0 2px 10px #1231;
 }
 .picture .mark {
+  position: absolute;
+  top: 6%;
   right: 5%;
 }
-.picture .cardListen {
+.cardAudioGroup {
+  position: absolute;
+  top: 6%;
   left: 5%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.cardAudioGroup .cardSlow {
+  width: auto;
+  padding: 0 11px;
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 .mark[aria-pressed='true'] {
   color: #175fc9;
+}
+.lesson.singleStage {
+  grid-template-columns: 100%;
+  justify-items: center;
+}
+.challenge.wideStage {
+  width: min(100%, 540px);
 }
 .readingRow {
   display: flex;
@@ -387,6 +407,57 @@ html:has(dialog[open]) {
   background: var(--key);
   margin-top: 10px;
 }
+.mysteryAudio,
+.exampleAudio,
+.sentenceAudioRow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.mysteryAudio {
+  margin-top: 10px;
+}
+.mysteryAudio .orb {
+  margin-top: 0;
+}
+.slowOrb {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+  padding: 0 11px;
+  border-radius: 999px;
+  background: var(--key);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.slowOrb:hover {
+  color: var(--text);
+}
+.directWrap {
+  margin: 22px auto;
+  display: grid;
+  gap: 6px;
+}
+.directMeaning {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-weight: 500;
+  font-size: calc(clamp(28px, 8cqw, 40px) * var(--scale));
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+  color: var(--text);
+}
+.subClue {
+  margin: 0 auto !important;
+  font-family: inherit !important;
+  font-size: calc(15px * var(--scale)) !important;
+  line-height: 1.35 !important;
+  color: var(--muted) !important;
+  max-width: 34ch;
+}
 .choices {
   display: grid;
   gap: 12px;
@@ -395,9 +466,173 @@ html:has(dialog[open]) {
   margin: 20px auto 6px;
 }
 .choices button {
-  padding: 14px 18px;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 18px;
   min-height: 56px;
   font-size: calc(16px * var(--scale));
+}
+.choices button strong {
+  font-size: calc(17px * var(--scale));
+  font-weight: 640;
+}
+.choices button small {
+  font-size: 13px;
+  font-weight: 430;
+  color: var(--muted);
+  line-height: 1.25;
+}
+.stageHeading {
+  font-size: calc(21px * var(--scale));
+  font-weight: 650;
+  margin: 18px auto 4px;
+}
+.stageSub {
+  font-size: 14px;
+  color: var(--muted);
+  margin: 0 auto 14px;
+}
+.pairsStage {
+  padding-bottom: 10px;
+}
+.pairsGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.pairsCol {
+  display: grid;
+  gap: 10px;
+}
+.pairTile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 66px;
+  padding: 10px 10px;
+  border-radius: 18px;
+  background: var(--panel);
+  border: 2px solid transparent;
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--text) 8%, transparent);
+  text-align: center;
+  transition: transform 0.14s var(--spring), border-color 0.16s, background 0.16s, opacity 0.2s;
+}
+.pairTile strong {
+  font-size: calc(16px * var(--scale));
+  font-weight: 640;
+  overflow-wrap: anywhere;
+}
+.pairTile small {
+  font-size: 12px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.pairTile.meaningTile span {
+  font-size: calc(15px * var(--scale));
+  font-weight: 560;
+  overflow-wrap: anywhere;
+}
+.pairTile.selected {
+  border-color: var(--sky);
+  background: color-mix(in srgb, var(--sky) 13%, var(--panel));
+}
+.pairTile.matched {
+  border-color: var(--grass);
+  background: color-mix(in srgb, var(--grass) 14%, var(--panel));
+  opacity: 0.48;
+  box-shadow: none;
+}
+.pairTile.wrong {
+  border-color: var(--tomato);
+  background: color-mix(in srgb, var(--tomato) 15%, var(--panel));
+}
+.sentenceStage {
+  display: grid;
+  gap: 14px;
+}
+.sentencePrompt {
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: 20px;
+  background: var(--panel);
+}
+.listenPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--sky) 15%, var(--key));
+  color: var(--sky);
+  font-size: 14px;
+  font-weight: 620;
+}
+:root.light .listenPill {
+  color: #1d62c8;
+  background: color-mix(in srgb, var(--sky) 11%, transparent);
+}
+.sentenceTranslation {
+  margin: 0;
+  font-size: calc(16px * var(--scale));
+  font-weight: 550;
+  color: var(--text);
+  line-height: 1.35;
+}
+.sentenceZone {
+  min-height: 78px;
+  padding: 12px;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--panel) 65%, transparent);
+  border: 2px dashed color-mix(in srgb, var(--text) 14%, transparent);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.zonePlaceholder {
+  color: var(--muted);
+  font-size: 14px;
+}
+.wordBank {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.wordTile {
+  padding: 9px 14px;
+  min-height: 42px;
+  border-radius: 14px;
+  background: var(--panel);
+  color: var(--text);
+  font-size: calc(16px * var(--scale));
+  font-weight: 580;
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--text) 9%, transparent);
+}
+.wordTile:disabled {
+  opacity: 0.25;
+  box-shadow: none;
+}
+.wordTile.placedWord {
+  background: color-mix(in srgb, var(--sky) 14%, var(--panel));
+  border: 1.5px solid color-mix(in srgb, var(--sky) 45%, transparent);
+  box-shadow: none;
+}
+.sentenceActions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.sentenceActions .orb {
+  flex: none;
+  width: 52px;
+  height: 52px;
+  background: var(--panel);
 }
 .reveal {
   margin-top: 18px;
@@ -1350,8 +1585,11 @@ body {
     height: 43px;
   }
   .picture .mark,
-  .picture .cardListen {
+  .cardAudioGroup .cardListen {
     width: 36px;
+    height: 36px;
+  }
+  .cardAudioGroup .cardSlow {
     height: 36px;
   }
   .mystery span {

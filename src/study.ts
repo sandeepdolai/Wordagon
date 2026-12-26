@@ -219,6 +219,59 @@ export function puzzle(lang: string, index: number, difficulty: number) {
     ]),
   }
 }
+export type ExerciseKind = 'spell' | 'meaning' | 'pairs' | 'sentence'
+function cleanToken(t: string) {
+  return t.replace(/^[“"'(¡¿]+|[”"')?!.,;。！？]+$/g, '')
+}
+export function sentencePuzzle(lang: string, index: number) {
+  const pack = packs.find((p) => p.id === lang)
+  if (!pack || !pack.entries[index]) return null
+  const raw = pack.entries[index][2].trim()
+  const answer = raw
+    .split(/\s+/)
+    .map(cleanToken)
+    .filter(Boolean)
+  if (answer.length < 3 || answer.length > 9) return null
+  const lowerSet = new Set(answer.map((w) => w.toLocaleLowerCase(pack.locale)))
+  const pool: string[] = []
+  for (let offset = 1; offset < pack.entries.length && pool.length < 10; offset++) {
+    const other = pack.entries[(index + offset) % pack.entries.length][2]
+    for (const tok of other.split(/\s+/).map(cleanToken)) {
+      if (tok.length >= 2 && !lowerSet.has(tok.toLocaleLowerCase(pack.locale))) {
+        lowerSet.add(tok.toLocaleLowerCase(pack.locale))
+        pool.push(tok)
+      }
+    }
+  }
+  const extras = shuffled(pool).slice(0, 2)
+  return {
+    answer,
+    tiles: shuffled([...answer, ...extras]),
+  }
+}
+export function pairsPuzzle(lang: string, index: number) {
+  const deck = deckFor(lang)
+  const pool = deck.map((_, i) => i).filter((i) => i !== index)
+  const picked = [index, ...shuffled(pool).slice(0, 3)]
+  return {
+    left: shuffled(picked),
+    right: shuffled(picked),
+  }
+}
+export function exerciseFor(
+  lang: string,
+  index: number,
+  quiz: boolean,
+  forced: boolean,
+  stepCount: number,
+): ExerciseKind {
+  if (forced) return 'spell'
+  if (quiz) return 'meaning'
+  const mod = Math.abs(stepCount) % 3
+  if (mod === 1) return sentencePuzzle(lang, index) ? 'sentence' : 'pairs'
+  if (mod === 2) return 'pairs'
+  return 'spell'
+}
 export function answered(
   data: Data,
   index: number,
@@ -317,7 +370,7 @@ export function useStudy(legacy: Legacy, hasPlus = false) {
     const timer = setTimeout(() => notify(''), 4000)
     return () => clearTimeout(timer)
   }, [notice])
-  function speak(text: string, lang = pack.id, auto = false) {
+  function speak(text: string, lang = pack.id, auto = false, rate = 0.85) {
     const engine = window.speechSynthesis
     const fail = () => {
       if (!auto) notify('No voice available. Check your device’s speech languages.')
@@ -332,7 +385,7 @@ export function useStudy(legacy: Legacy, hasPlus = false) {
     engine.cancel()
     const u = new SpeechSynthesisUtterance(text)
     u.lang = locale
-    u.rate = 0.85
+    u.rate = rate
     if (voice) u.voice = voice
     u.onerror = (e) => {
       if (!['canceled', 'interrupted'].includes(e.error)) fail()

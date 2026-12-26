@@ -265,4 +265,23 @@ test('All charts and word entries use plain readable pronunciations without IPA 
   assert.equal(chartReading('ko', 'en', 0, 22, 'dubl-yu'), '더블유')
   assert.equal(chartReading('de', 'en', 0, 6, 'jee'), 'dschih')
 })
+test('Duolingo-style exercise rotation builds valid sentence word-banks and 4-pair rounds', async () => {
+  const { sentencePuzzle, pairsPuzzle, exerciseFor } = await server.ssrLoadModule('/src/study.ts')
+  const s = sentencePuzzle('en', 0)
+  assert.ok(s && s.answer.length >= 4)
+  assert.equal(s.tiles.length, s.answer.length + 2)
+  for (const tok of s.answer) assert.ok(s.tiles.includes(tok))
+  // Japanese sentences without spaces fall back cleanly instead of creating a 1-tile sentence
+  assert.equal(sentencePuzzle('ja', 0), null)
+  assert.equal(exerciseFor('ja', 0, false, false, 1), 'pairs')
+  assert.equal(exerciseFor('en', 0, false, false, 0), 'spell')
+  assert.equal(exerciseFor('en', 0, false, false, 1), 'sentence')
+  assert.equal(exerciseFor('en', 0, false, false, 2), 'pairs')
+  assert.equal(exerciseFor('en', 0, true, false, 1), 'meaning')
+  const p = pairsPuzzle('es', 0)
+  assert.equal(p.left.length, 4)
+  assert.equal(p.right.length, 4)
+  assert.ok(p.left.includes(0) && p.right.includes(0))
+  assert.deepEqual([...p.left].sort((a, b) => a - b), [...p.right].sort((a, b) => a - b))
+})
 

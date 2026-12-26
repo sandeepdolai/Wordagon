@@ -24,7 +24,11 @@ import {
   answered,
   nextCard,
   puzzle,
+  sentencePuzzle,
+  pairsPuzzle,
+  exerciseFor,
   token,
+  type ExerciseKind,
   type Study,
 } from './study'
 
@@ -51,11 +55,20 @@ export function Lesson({
   )
   const [recharging, setRecharging] = useState(false)
   const [earnedShield, setEarnedShield] = useState(false)
+  const [turnCount, setTurnCount] = useState(0)
   const [i, set] = useState(() =>
     journey ? path.start + Math.min(path.at, path.length - 1) : (forced?.[0] ?? nextCard(data)),
   )
   const [quiz, mode] = useState(() => !journey && data.history[token(pack.id, i)]?.stage === 1)
   const [task, change] = useState(() => puzzle(pack.id, i, data.level))
+  const [sentenceData, setSentenceData] = useState(() => sentencePuzzle(pack.id, i))
+  const [sentencePick, setSentencePick] = useState<number[]>([])
+  const [pairsData, setPairsData] = useState(() => pairsPuzzle(pack.id, i))
+  const [pairLeft, setPairLeft] = useState<number | null>(null)
+  const [pairRight, setPairRight] = useState<number | null>(null)
+  const [matchedPairs, setMatchedPairs] = useState<number[]>([])
+  const [pairWrong, setPairWrong] = useState<[number, number] | null>(null)
+  const [pairPenalized, setPairPenalized] = useState(false)
   const [used, pick] = useState<number[]>([])
   const [result, show] = useState<boolean | null>(null)
   const [settled, settle] = useState(false)
@@ -63,10 +76,17 @@ export function Lesson({
   const [drag, shift] = useState({ x: 0, y: 0 })
   const start = useRef<{ x: number; y: number } | null>(null)
   const [scene] = concepts[i]
-  const { clue: meaning, example: translation } = conceptText(native, i)
+  const { word: nativeWord, clue: meaning, example: translation } = conceptText(native, i)
   const pronounce = nativePronunciation(native, pack.id, i)
   const [word, reading, example] = pack.entries[i]
   const { letters, gaps, options, meanings } = task
+  const exercise: ExerciseKind = exerciseFor(
+    pack.id,
+    i,
+    quiz,
+    forced !== null || recharging,
+    turnCount,
+  )
   const locked = result !== null
   const resolved = locked && settled
   const saved = data.stars.includes(token(pack.id, i))
@@ -92,17 +112,30 @@ export function Lesson({
   const total = journey ? path.size : pack.entries.length
   const progressStart = journey ? i - step + 1 : 0
 
+  function resetExercises(langId: string, cardIndex: number, level: number) {
+    change(puzzle(langId, cardIndex, level))
+    setSentenceData(sentencePuzzle(langId, cardIndex))
+    setSentencePick([])
+    setPairsData(pairsPuzzle(langId, cardIndex))
+    setPairLeft(null)
+    setPairRight(null)
+    setMatchedPairs([])
+    setPairWrong(null)
+    setPairPenalized(false)
+    pick([])
+    show(null)
+    setEarnedShield(false)
+    settle(false)
+  }
+
   function startRechargePractice() {
     const seenIndex = pack.entries.findIndex((_, j) => !!data.history[token(pack.id, j)])
     const target = seenIndex >= 0 ? seenIndex : path.start
     setRecharging(true)
-    setEarnedShield(false)
+    setTurnCount(0)
     set(target)
     mode(false)
-    change(puzzle(pack.id, target, 0))
-    pick([])
-    show(null)
-    settle(false)
+    resetExercises(pack.id, target, 0)
   }
 
   useEffect(() => {
@@ -118,22 +151,22 @@ export function Lesson({
       refillShield(1)
       setEarnedShield(true)
       setRecharging(false)
-    } else if (!ok && !hasPlus && !recharging) {
+    } else if (!ok && !hasPlus && !recharging && exercise !== 'pairs') {
       loseShield()
     }
     feedback(ok, data.feedback)
-    if (typeof scene === 'number' && !quiz) {
+    if (typeof scene === 'number' && exercise === 'spell') {
       const wrong = ids.findIndex((id, n) => upper(options[id]) !== upper(letters[gaps[n]]))
       const n = wrong < 0 ? 0 : wrong
       firstGuess({ ...words[scene], gap: gaps[n] }, upper(options[ids[n]]))
     }
-    if (data.audio) speak(word, pack.id, true)
+    if (data.audio) speak(exercise === 'sentence' ? example : word, pack.id, true)
   }
   useEffect(() => {
     if (!locked) return
     const timer = setTimeout(
       () => settle(true),
-      quiz || matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 320,
+      exercise !== 'spell' || matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 320,
     )
     return () => clearTimeout(timer)
   }, [locked])
@@ -148,7 +181,7 @@ export function Lesson({
   }, [resolved])
   function choose(n: number) {
     if (locked || used.includes(n) || moving) return
-    if (quiz) {
+    if (exercise === 'meaning') {
       answer(n === i)
       return
     }
@@ -159,6 +192,77 @@ export function Lesson({
         ids.every((id, j) => upper(options[id]) === upper(letters[gaps[j]])),
         ids,
       )
+  }
+  function pickSentenceTile(tileIdx: number) {
+    if (locked || moving || sentencePick.includes(tileIdx)) return
+    setSentencePick((prev) => [...prev, tileIdx])
+  }
+  function checkSentence() {
+    if (locked || !sentenceData || sentencePick.length === 0) return
+    const built = sentencePick.map((idx) => sentenceData.tiles[idx])
+    const ok =
+      built.length === sentenceData.answer.length &&
+      built.every(
+        (tok, idx) =>
+          tok.toLocaleLowerCase(pack.locale) ===
+          sentenceData.answer[idx].toLocaleLowerCase(pack.locale),
+      )
+    answer(ok)
+  }
+  function tapPair(side: 'left' | 'right', idx: number) {
+    if (locked || moving || matchedPairs.includes(idx) || pairWrong) return
+    if (side === 'left') {
+      if (data.audio) speak(pack.entries[idx][0], pack.id, true)
+      if (pairRight === null) {
+        setPairLeft(pairLeft === idx ? null : idx)
+        return
+      }
+      if (idx === pairRight) {
+        const nextMatched = [...matchedPairs, idx]
+        setMatchedPairs(nextMatched)
+        setPairLeft(null)
+        setPairRight(null)
+        feedback(true, data.feedback)
+        if (nextMatched.length === pairsData.left.length) answer(true)
+      } else {
+        setPairWrong([idx, pairRight])
+        feedback(false, data.feedback)
+        if (!pairPenalized && !hasPlus && !recharging) {
+          loseShield()
+          setPairPenalized(true)
+        }
+        setTimeout(() => {
+          setPairWrong(null)
+          setPairLeft(null)
+          setPairRight(null)
+        }, 460)
+      }
+    } else {
+      if (pairLeft === null) {
+        setPairRight(pairRight === idx ? null : idx)
+        return
+      }
+      if (pairLeft === idx) {
+        const nextMatched = [...matchedPairs, idx]
+        setMatchedPairs(nextMatched)
+        setPairLeft(null)
+        setPairRight(null)
+        feedback(true, data.feedback)
+        if (nextMatched.length === pairsData.left.length) answer(true)
+      } else {
+        setPairWrong([pairLeft, idx])
+        feedback(false, data.feedback)
+        if (!pairPenalized && !hasPlus && !recharging) {
+          loseShield()
+          setPairPenalized(true)
+        }
+        setTimeout(() => {
+          setPairWrong(null)
+          setPairLeft(null)
+          setPairRight(null)
+        }, 460)
+      }
+    }
   }
   function advance(dir = -1) {
     if (!resolved || moving) return
@@ -172,13 +276,10 @@ export function Lesson({
         if (last) celebrate((index + 1) / path.size)
         const j = pending ?? i
         if (forced !== null) finish()
+        setTurnCount((n) => n + 1)
         set(j)
         mode(!journey && data.history[token(pack.id, j)]?.stage === 1)
-        change(puzzle(pack.id, j, data.level))
-        pick([])
-        show(null)
-        setEarnedShield(false)
-        settle(false)
+        resetExercises(pack.id, j, data.level)
         move(false)
         shift({ x: 0, y: 0 })
         requestAnimationFrame(() => {
@@ -205,9 +306,16 @@ export function Lesson({
         if (e.key === 'ArrowRight') advance()
         return
       }
-      if (e.key === 'Backspace') pick(used.slice(0, -1))
-      if (quiz && /^[1-3]$/.test(e.key)) choose(meanings[+e.key - 1])
-      if (!quiz) {
+      if (e.key === 'Backspace') {
+        if (exercise === 'sentence') setSentencePick((prev) => prev.slice(0, -1))
+        else if (exercise === 'spell') pick(used.slice(0, -1))
+      }
+      if (e.key === 'Enter' && exercise === 'sentence' && sentencePick.length > 0) {
+        checkSentence()
+        return
+      }
+      if (exercise === 'meaning' && /^[1-3]$/.test(e.key)) choose(meanings[+e.key - 1])
+      if (exercise === 'spell') {
         const n = options.findIndex((v, k) => !used.includes(k) && upper(v) === upper(e.key))
         if (n !== -1) choose(n)
       }
@@ -249,7 +357,7 @@ export function Lesson({
             else {
               const j = path.start + completed * path.size
               set(j)
-              change(puzzle(pack.id, j, data.level))
+              resetExercises(pack.id, j, data.level)
               celebrate(null)
             }
           }}
@@ -292,102 +400,153 @@ export function Lesson({
       </section>
     )
   }
+  const showCard = resolved || exercise === 'spell' || exercise === 'meaning'
   const title =
-    quiz && !resolved
+    exercise === 'meaning' && !resolved
       ? 'Choose the meaning'
-      : gaps.length === 1
-        ? 'Choose the missing letter'
-        : 'Choose the missing letters'
+      : exercise === 'pairs' && !resolved
+        ? 'Tap the matching pairs'
+        : exercise === 'sentence' && !resolved
+          ? 'Build the sentence'
+          : gaps.length === 1
+            ? 'Choose the missing letter'
+            : 'Choose the missing letters'
+  const stageModeLabel =
+    exercise === 'meaning'
+      ? 'Meaning quiz'
+      : exercise === 'pairs'
+        ? 'Match pairs'
+        : exercise === 'sentence'
+          ? 'Sentence'
+          : levels[data.level]
   return (
-    <section className={'lesson' + (moving ? ' leaving' : '')} aria-label="Word practice">
+    <section
+      className={
+        'lesson' + (moving ? ' leaving' : '') + (!showCard ? ' singleStage' : '')
+      }
+      aria-label="Word practice"
+    >
       {recharging && (
         <div className="rechargeBanner" role="status">
           <span className="vitalTag">+1 shield review</span>
         </div>
       )}
-      <div className="fan" key={scene + String(quiz)}>
-        {[3, 2, 1].map((n) => (
-          <div key={n} className={'under u' + n}>
-            {n === 1 && resolved && (
-              <div
-                className="peek"
-                aria-hidden="true"
-                style={{ opacity: moving ? 1 : Math.min(1, Math.abs(drag.x) / 87) }}
-              >
-                {peek !== null ? (
-                  <Artwork scene={concepts[peek][0]} />
-                ) : (
-                  pending !== null && <span>{pack.entries[pending][0]}</span>
-                )}
+      {showCard && (
+        <div className="fan" key={scene + String(quiz)}>
+          {[3, 2, 1].map((n) => (
+            <div key={n} className={'under u' + n}>
+              {n === 1 && resolved && (
+                <div
+                  className="peek"
+                  aria-hidden="true"
+                  style={{ opacity: moving ? 1 : Math.min(1, Math.abs(drag.x) / 87) }}
+                >
+                  {peek !== null ? (
+                    <Artwork scene={concepts[peek][0]} />
+                  ) : (
+                    pending !== null && <span>{pack.entries[pending][0]}</span>
+                  )}
+                </div>
+              )}
+            </div>
+          ))}
+          <div
+            className={'picture' + (resolved ? ' swipe' : '')}
+            onPointerDown={down}
+            onPointerMove={slide}
+            onPointerUp={release}
+            onPointerCancel={release}
+            style={{
+              transform: `perspective(900px) translate3d(${drag.x}px,${drag.y}px,0) rotate(${drag.x * 0.043}deg) rotateY(${drag.x * -0.064}deg)`,
+              transition: start.current ? 'none' : undefined,
+            }}
+          >
+            {exercise === 'meaning' && !resolved ? (
+              <div className="mystery">
+                <span lang={pack.id}>{word}</span>
+                <div className="readingRow">
+                  {pronounce && (
+                    <b className="pronounceTag" lang={native}>
+                      {pronounce}
+                    </b>
+                  )}
+                  <small>{reading}</small>
+                </div>
+                <div className="mysteryAudio">
+                  <button
+                    className="orb"
+                    onClick={() => speak(word)}
+                    aria-label="Play pronunciation"
+                  >
+                    <Volume2 />
+                  </button>
+                  <button
+                    type="button"
+                    className="slowOrb"
+                    onClick={() => speak(word, pack.id, false, 0.58)}
+                    aria-label="Play pronunciation slowly"
+                  >
+                    0.7×
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <Artwork scene={scene} />
+            )}
+            {resolved && (
+              <div className="swipeHint" aria-hidden="true">
+                {forced?.length === 1 ? 'Swipe to finish' : 'Swipe to continue'}{' '}
+                <ArrowRight size={14} />
               </div>
             )}
-          </div>
-        ))}
-        <div
-          className={'picture' + (resolved ? ' swipe' : '')}
-          onPointerDown={down}
-          onPointerMove={slide}
-          onPointerUp={release}
-          onPointerCancel={release}
-          style={{
-            transform: `perspective(900px) translate3d(${drag.x}px,${drag.y}px,0) rotate(${drag.x * 0.043}deg) rotateY(${drag.x * -0.064}deg)`,
-            transition: start.current ? 'none' : undefined,
-          }}
-        >
-          {quiz && !resolved ? (
-            <div className="mystery">
-              <span lang={pack.id}>{word}</span>
-              <div className="readingRow">
-                {pronounce && (
-                  <b className="pronounceTag" lang={native}>
-                    {pronounce}
-                  </b>
-                )}
-                <small>{reading}</small>
+            {!(exercise === 'meaning' && !resolved) && (
+              <div className="cardAudioGroup">
+                <button
+                  type="button"
+                  className="cardListen"
+                  aria-label={'Hear ' + word}
+                  onClick={() => speak(word)}
+                >
+                  <Volume2 size={20} />
+                </button>
+                <button
+                  type="button"
+                  className="cardSlow"
+                  aria-label={'Hear ' + word + ' slowly'}
+                  onClick={() => speak(word, pack.id, false, 0.58)}
+                >
+                  0.7×
+                </button>
               </div>
-              <button className="orb" onClick={() => speak(word)} aria-label="Play pronunciation">
-                <Volume2 />
-              </button>
-            </div>
-          ) : (
-            <Artwork scene={scene} />
-          )}
-          {resolved && (
-            <div className="swipeHint" aria-hidden="true">
-              {forced?.length === 1 ? 'Swipe to finish' : 'Swipe to continue'}{' '}
-              <ArrowRight size={14} />
-            </div>
-          )}
-          {!(quiz && !resolved) && (
+            )}
             <button
-              type="button"
-              className="cardListen"
-              aria-label={'Hear ' + word}
-              onClick={() => speak(word)}
+              className="mark"
+              aria-pressed={saved}
+              aria-label={saved ? 'Remove bookmark' : 'Bookmark word'}
+              onClick={() => star(i)}
             >
-              <Volume2 size={20} />
+              <Bookmark size={21} fill={saved ? 'currentColor' : 'none'} />
             </button>
-          )}
-          <button
-            className="mark"
-            aria-pressed={saved}
-            aria-label={saved ? 'Remove bookmark' : 'Bookmark word'}
-            onClick={() => star(i)}
-          >
-            <Bookmark size={21} fill={saved ? 'currentColor' : 'none'} />
-          </button>
+          </div>
         </div>
-      </div>
-      <div className="challenge" role="group" aria-label={title} ref={card} tabIndex={-1} key={i}>
+      )}
+      <div
+        className={'challenge' + (!showCard ? ' wideStage' : '')}
+        role="group"
+        aria-label={title}
+        ref={card}
+        tabIndex={-1}
+        key={i + '-' + exercise}
+      >
         <div className="lessonMeta">
           <button
             onClick={difficulty}
-            disabled={locked || quiz}
+            disabled={locked || exercise !== 'spell'}
             data-level={data.level}
-            aria-label={quiz ? 'Meaning quiz' : 'Difficulty, ' + levels[data.level]}
+            aria-label={exercise !== 'spell' ? stageModeLabel : 'Difficulty, ' + levels[data.level]}
           >
-            {quiz ? 'Meaning quiz' : levels[data.level]}
-            {!resolved && !quiz && <ChevronDown size={15} />}
+            {stageModeLabel}
+            {!resolved && exercise === 'spell' && <ChevronDown size={15} />}
           </button>
           <div className="steps" aria-hidden="true">
             {journey || total <= 12 ? (
@@ -444,6 +603,14 @@ export function Lesson({
               <button aria-label="Play pronunciation" className="orb" onClick={() => speak(word)}>
                 <Volume2 size={21} />
               </button>
+              <button
+                type="button"
+                aria-label="Play pronunciation slowly"
+                className="slowOrb"
+                onClick={() => speak(word, pack.id, false, 0.58)}
+              >
+                0.7×
+              </button>
             </div>
             <div className="readingRow">
               {pronounce && (
@@ -459,14 +626,24 @@ export function Lesson({
                 <span lang={pack.id}>{example}</span>
                 {pack.id !== native && <small>{translation}</small>}
               </div>
-              <button
-                type="button"
-                aria-label="Play example pronunciation"
-                className="orb"
-                onClick={() => speak(example)}
-              >
-                <Volume2 size={21} />
-              </button>
+              <div className="exampleAudio">
+                <button
+                  type="button"
+                  aria-label="Play example pronunciation"
+                  className="orb"
+                  onClick={() => speak(example)}
+                >
+                  <Volume2 size={21} />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Play example slowly"
+                  className="slowOrb"
+                  onClick={() => speak(example, pack.id, false, 0.58)}
+                >
+                  0.7×
+                </button>
+              </div>
             </div>
             <button ref={next} disabled={moving} className="ink" onClick={() => advance(-1)}>
               {forced?.length === 1
@@ -479,18 +656,175 @@ export function Lesson({
               <ArrowRight size={19} />
             </button>
           </div>
-        ) : quiz ? (
+        ) : exercise === 'meaning' ? (
           <div className="choices">
             <h2>{title}</h2>
-            {meanings.map((n) => (
-              <button key={n} onClick={() => choose(n)}>
-                {conceptText(native, n).clue}
+            {meanings.map((n) => {
+              const choiceLoc = conceptText(native, n)
+              return (
+                <button key={n} onClick={() => choose(n)}>
+                  {pack.id !== native ? (
+                    <>
+                      <strong>{choiceLoc.word}</strong>
+                      <small>{choiceLoc.clue}</small>
+                    </>
+                  ) : (
+                    choiceLoc.clue
+                  )}
+                </button>
+              )
+            })}
+          </div>
+        ) : exercise === 'pairs' ? (
+          <div className="pairsStage">
+            <h2 className="stageHeading">{title}</h2>
+            <p className="stageSub">Tap a word, then match its meaning</p>
+            <div className="pairsGrid">
+              <div className="pairsCol">
+                {pairsData.left.map((idx) => {
+                  const isMatched = matchedPairs.includes(idx)
+                  const isSelected = pairLeft === idx
+                  const isWrong = pairWrong?.[0] === idx
+                  const guide = nativePronunciation(native, pack.id, idx) || pack.entries[idx][1]
+                  return (
+                    <button
+                      key={'l-' + idx}
+                      type="button"
+                      disabled={isMatched}
+                      className={
+                        'pairTile' +
+                        (isMatched ? ' matched' : '') +
+                        (isSelected ? ' selected' : '') +
+                        (isWrong ? ' wrong' : '')
+                      }
+                      onClick={() => tapPair('left', idx)}
+                    >
+                      <strong lang={pack.id}>{pack.entries[idx][0]}</strong>
+                      <small>{guide}</small>
+                    </button>
+                  )
+                })}
+              </div>
+              <div className="pairsCol">
+                {pairsData.right.map((idx) => {
+                  const isMatched = matchedPairs.includes(idx)
+                  const isSelected = pairRight === idx
+                  const isWrong = pairWrong?.[1] === idx
+                  const locChoice = conceptText(native, idx)
+                  return (
+                    <button
+                      key={'r-' + idx}
+                      type="button"
+                      disabled={isMatched}
+                      className={
+                        'pairTile meaningTile' +
+                        (isMatched ? ' matched' : '') +
+                        (isSelected ? ' selected' : '') +
+                        (isWrong ? ' wrong' : '')
+                      }
+                      onClick={() => tapPair('right', idx)}
+                    >
+                      <span lang={native}>
+                        {pack.id !== native ? locChoice.word : locChoice.clue}
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          </div>
+        ) : exercise === 'sentence' && sentenceData ? (
+          <div className="sentenceStage">
+            <h2 className="stageHeading">{title}</h2>
+            <div className="sentencePrompt">
+              <div className="sentenceAudioRow">
+                <button
+                  type="button"
+                  className="listenPill"
+                  onClick={() => speak(example)}
+                  aria-label="Play sentence"
+                >
+                  <Volume2 size={18} />
+                  <span>Listen</span>
+                </button>
+                <button
+                  type="button"
+                  className="slowOrb"
+                  onClick={() => speak(example, pack.id, false, 0.58)}
+                  aria-label="Play sentence slowly"
+                >
+                  0.7×
+                </button>
+              </div>
+              <p className="sentenceTranslation" lang={native}>
+                {pack.id !== native ? translation : meaning}
+              </p>
+            </div>
+            <div className="sentenceZone" aria-live="polite">
+              {sentencePick.length === 0 ? (
+                <span className="zonePlaceholder">Tap the words below in order</span>
+              ) : (
+                sentencePick.map((tileIdx, slotIdx) => (
+                  <button
+                    key={slotIdx + '-' + tileIdx}
+                    type="button"
+                    className="wordTile placedWord"
+                    lang={pack.id}
+                    onClick={() =>
+                      setSentencePick((prev) => prev.filter((_, idx) => idx !== slotIdx))
+                    }
+                  >
+                    {sentenceData.tiles[tileIdx]}
+                  </button>
+                ))
+              )}
+            </div>
+            <div className="wordBank" lang={pack.id}>
+              {sentenceData.tiles.map((tok, tileIdx) => (
+                <button
+                  key={tileIdx}
+                  type="button"
+                  className="wordTile"
+                  disabled={sentencePick.includes(tileIdx)}
+                  onClick={() => pickSentenceTile(tileIdx)}
+                >
+                  {tok}
+                </button>
+              ))}
+            </div>
+            <div className="sentenceActions">
+              {sentencePick.length > 0 && (
+                <button
+                  type="button"
+                  className="orb"
+                  aria-label="Undo last word"
+                  onClick={() => setSentencePick((prev) => prev.slice(0, -1))}
+                >
+                  <Undo2 size={19} />
+                </button>
+              )}
+              <button
+                type="button"
+                className="ink"
+                disabled={sentencePick.length === 0}
+                onClick={checkSentence}
+              >
+                Check <Check size={18} />
               </button>
-            ))}
+            </div>
           </div>
         ) : (
           <>
-            <h1 className="lessonClue">{meaning}</h1>
+            {pack.id !== native ? (
+              <div className="directWrap">
+                <h1 className="directMeaning" lang={native}>
+                  {nativeWord}
+                </h1>
+                <p className="lessonClue subClue">{meaning}</p>
+              </div>
+            ) : (
+              <h1 className="lessonClue">{meaning}</h1>
+            )}
             <div
               className={locked ? 'spelling finalTile' : 'spelling'}
               lang={pack.id}
