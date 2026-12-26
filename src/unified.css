@@ -20,7 +20,7 @@
   height: 48px;
 }
 .switcher {
-  width: 254px;
+  width: 272px;
   position: relative;
   isolation: isolate;
 }
@@ -293,7 +293,7 @@
 }
 @media (max-width: 980px) {
   .switcher {
-    width: 224px;
+    width: 248px;
   }
   .modeLine {
     gap: 6px;
@@ -304,14 +304,8 @@
 }
 @media (max-width: 839px) {
   .studio .lesson {
-    padding: 18px 0 6px;
-    gap: clamp(20px, 3svh, 28px);
-  }
-  .studio .lesson .fan {
-    width: min(84%, 39svh, 370px);
-  }
-  .studio .lesson:has(.many, .reveal, .choices) .fan {
-    width: min(75%, 32svh, 336px);
+    padding: 14px 0 10px;
+    gap: 16px;
   }
   .studio .lessonClue {
     margin: clamp(13px, 2.4svh, 22px) auto;
@@ -322,14 +316,8 @@
 }
 @media (max-height: 750px) and (max-width: 839px) {
   .studio .lesson {
-    gap: 17px;
-    padding: 13px 0 6px;
-  }
-  .studio .lesson .fan {
-    width: min(74%, 34svh);
-  }
-  .studio .lesson:has(.many, .reveal, .choices) .fan {
-    width: min(68%, 27svh);
+    gap: 14px;
+    padding: 10px 0 6px;
   }
   .studio .lessonClue {
     margin: 12px auto;
@@ -349,7 +337,7 @@
     gap: 4px;
   }
   .switcher {
-    width: 201px;
+    width: 224px;
   }
   .mapButton {
     width: 76px;
@@ -365,26 +353,14 @@
 }
 @media (max-height: 639px) and (max-width: 839px) {
   .studio .lesson {
-    gap: 12px;
-    padding: 11px 0 5px;
-  }
-  .studio .lesson .fan {
-    width: min(60%, 26svh);
-  }
-  .studio .lesson:has(.many, .reveal, .choices) .fan {
-    width: min(60%, 20svh);
+    gap: 10px;
+    padding: 8px 0 5px;
   }
   .studio .lessonClue {
     margin: 9px auto;
   }
   .studio .lesson:has(.many) .instruction {
     margin: 9px auto 7px;
-  }
-}
-@media (max-height: 530px) and (min-width: 570px) {
-  .studio .lesson .fan,
-  .studio .lesson:has(.many, .reveal, .choices) .fan {
-    width: 92%;
   }
 }
 .game .board .battleArt {

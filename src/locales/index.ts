@@ -16,7 +16,7 @@ const enUi: Record<UiKey, string> = {
   library: 'Library',
   battle: 'Battle',
   progress: 'Progress',
-  flashcards: 'Flashcards',
+  flashcards: 'Smart Review',
   journey: 'Journey',
   levels: 'Levels',
   easy: 'Easy',
@@ -38,7 +38,7 @@ const enUi: Record<UiKey, string> = {
   nextLevel: 'Next level',
   journeyComplete: 'Journey complete',
   levelComplete: 'Level {n} complete',
-  reviewInFlashcards: 'Review in Flashcards',
+  reviewInFlashcards: 'Review in Smart Review',
   outOfShields: 'Out of mistake shields',
   outOfShieldsDesc:
     'All 6 languages stay free. Practice 1 review word to earn +1 shield back, or unlock Unlimited Shields with Plus.',

@@ -21,7 +21,7 @@ export function ModeSwitch({
         <i className={mode === 'Journey' ? 'right' : ''} />
         <button aria-pressed={mode === 'Flashcards'} onClick={() => select('Flashcards')}>
           <Layers size={16} />
-          Flashcards
+          Smart Review
         </button>
         <button aria-pressed={mode === 'Journey'} onClick={() => select('Journey')}>
           <Route size={16} />
