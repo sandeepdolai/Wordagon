@@ -223,7 +223,7 @@ export function Leaders({ play }: { play: () => void }) {
               </summary>
               <p>
                 Get the missing letter right on your first guess for 10 XP. Each word counts once
-                per day across English Journey, Smart Review, Speed Run and Bot Battle.
+                per day across English Journey, its Flashcards, Speed Run and Bot Battle.
               </p>
               <p>
                 Other decks, multiplayer and meaning quizzes don’t count. Equal XP shares a place.

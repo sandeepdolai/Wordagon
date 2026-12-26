@@ -82,13 +82,10 @@ export function Lesson({
           ? (forced[1] ?? null)
           : nextCard(data)
       : null
-  const stageTag = journey
-    ? pack.id === 'en'
-      ? (chapters[Math.floor((i - path.start) / path.size)] ?? chapters[0])
-      : i < 6
-        ? 'Everyday words'
-        : 'Around us'
-    : 'Smart Review'
+  const peek =
+    pending !== null && (journey || data.history[token(pack.id, pending)]?.stage !== 1)
+      ? pending
+      : null
   const card = useRef<HTMLDivElement>(null)
   const next = useRef<HTMLButtonElement>(null)
   const count = pack.entries.filter((_, j) => data.history[token(pack.id, j)]).length
@@ -262,13 +259,13 @@ export function Lesson({
           }}
         >
           {end
-            ? 'Review in Smart Review'
+            ? 'Review in Flashcards'
             : 'Next level' + (pack.id === 'en' ? ' · ' + chapters[completed] : '')}{' '}
           <ArrowRight size={18} />
         </button>
         {!end && (
           <button className="plain" onClick={() => patch({ mode: 'Flashcards' })}>
-            Review in Smart Review <ArrowRight size={16} />
+            Review in Flashcards <ArrowRight size={16} />
           </button>
         )}
       </section>
@@ -312,24 +309,80 @@ export function Lesson({
           <span className="vitalTag">+1 shield review</span>
         </div>
       )}
-      <div
-        className={'challenge stageCard' + (resolved ? ' swipe' : '')}
-        role="group"
-        aria-label={title}
-        ref={card}
-        tabIndex={-1}
-        key={i}
-        onPointerDown={down}
-        onPointerMove={slide}
-        onPointerUp={release}
-        onPointerCancel={release}
-        style={{
-          transform: resolved
-            ? `translate3d(${drag.x}px,${drag.y * 0.35}px,0) rotate(${drag.x * 0.028}deg)`
-            : undefined,
-          transition: start.current ? 'none' : undefined,
-        }}
-      >
+      <div className="fan" key={scene + String(quiz)}>
+        {[3, 2, 1].map((n) => (
+          <div key={n} className={'under u' + n}>
+            {n === 1 && resolved && (
+              <div
+                className="peek"
+                aria-hidden="true"
+                style={{ opacity: moving ? 1 : Math.min(1, Math.abs(drag.x) / 87) }}
+              >
+                {peek !== null ? (
+                  <Artwork scene={concepts[peek][0]} />
+                ) : (
+                  pending !== null && <span>{pack.entries[pending][0]}</span>
+                )}
+              </div>
+            )}
+          </div>
+        ))}
+        <div
+          className={'picture' + (resolved ? ' swipe' : '')}
+          onPointerDown={down}
+          onPointerMove={slide}
+          onPointerUp={release}
+          onPointerCancel={release}
+          style={{
+            transform: `perspective(900px) translate3d(${drag.x}px,${drag.y}px,0) rotate(${drag.x * 0.043}deg) rotateY(${drag.x * -0.064}deg)`,
+            transition: start.current ? 'none' : undefined,
+          }}
+        >
+          {quiz && !resolved ? (
+            <div className="mystery">
+              <span lang={pack.id}>{word}</span>
+              <div className="readingRow">
+                {pronounce && (
+                  <b className="pronounceTag" lang={native}>
+                    {pronounce}
+                  </b>
+                )}
+                <small>{reading}</small>
+              </div>
+              <button className="orb" onClick={() => speak(word)} aria-label="Play pronunciation">
+                <Volume2 />
+              </button>
+            </div>
+          ) : (
+            <Artwork scene={scene} />
+          )}
+          {resolved && (
+            <div className="swipeHint" aria-hidden="true">
+              {forced?.length === 1 ? 'Swipe to finish' : 'Swipe to continue'}{' '}
+              <ArrowRight size={14} />
+            </div>
+          )}
+          {!(quiz && !resolved) && (
+            <button
+              type="button"
+              className="cardListen"
+              aria-label={'Hear ' + word}
+              onClick={() => speak(word)}
+            >
+              <Volume2 size={20} />
+            </button>
+          )}
+          <button
+            className="mark"
+            aria-pressed={saved}
+            aria-label={saved ? 'Remove bookmark' : 'Bookmark word'}
+            onClick={() => star(i)}
+          >
+            <Bookmark size={21} fill={saved ? 'currentColor' : 'none'} />
+          </button>
+        </div>
+      </div>
+      <div className="challenge" role="group" aria-label={title} ref={card} tabIndex={-1} key={i}>
         <div className="lessonMeta">
           <button
             onClick={difficulty}
@@ -375,15 +428,6 @@ export function Lesson({
           <span>
             {step} / {total}
           </span>
-          <button
-            type="button"
-            className="orb markInline"
-            aria-pressed={saved}
-            aria-label={saved ? 'Remove bookmark' : 'Bookmark word'}
-            onClick={() => star(i)}
-          >
-            <Bookmark size={18} fill={saved ? 'currentColor' : 'none'} />
-          </button>
         </div>
         {resolved ? (
           <div className="reveal" role="status">
@@ -440,67 +484,28 @@ export function Lesson({
             </button>
           </div>
         ) : quiz ? (
-          <>
-            <div className="quizStage">
-              <span className="stageContext">{stageTag}</span>
-              <strong className="quizWord" lang={pack.id}>
-                {word}
-              </strong>
-              <div className="readingRow">
-                {pronounce && (
-                  <span className="pronounceTag" lang={native}>
-                    {pronounce}
-                  </span>
-                )}
-                <span className="reading">{reading}</span>
-              </div>
-              <button
-                type="button"
-                className="listenHero"
-                onClick={() => speak(word)}
-                aria-label="Play pronunciation"
-              >
-                <Volume2 size={20} />
-                <span>Listen</span>
+          <div className="choices">
+            <h2>{title}</h2>
+            {meanings.map((n) => (
+              <button key={n} onClick={() => choose(n)}>
+                {conceptText(native, n).clue}
               </button>
-            </div>
-            <div className="choices">
-              <h2>{title}</h2>
-              {meanings.map((n) => (
-                <button key={n} onClick={() => choose(n)}>
-                  {conceptText(native, n).clue}
-                </button>
-              ))}
-            </div>
-          </>
+            ))}
+          </div>
         ) : (
           <>
-            <div className="audioStage">
-              <span className="stageContext">{stageTag}</span>
-              <div className="audioControls">
-                <button
-                  type="button"
-                  className="listenHero"
-                  onClick={() => speak(word)}
-                  aria-label="Play pronunciation"
-                >
-                  <Volume2 size={20} />
-                  <span>Listen</span>
-                </button>
-                <button
-                  type="button"
-                  className={'hintChip' + (showHint ? ' open' : '')}
-                  aria-expanded={showHint}
-                  onClick={() => setShowHint((v) => !v)}
-                >
-                  <Sparkles size={15} />
-                  <span lang={showHint && pronounce ? native : pack.id}>
-                    {showHint ? (pronounce ? `${pronounce} · ${reading}` : reading) : 'Sound hint'}
-                  </span>
-                </button>
-              </div>
-            </div>
             <h1 className="lessonClue">{meaning}</h1>
+            <button
+              type="button"
+              className={'hintChip' + (showHint ? ' open' : '')}
+              aria-expanded={showHint}
+              onClick={() => setShowHint((v) => !v)}
+            >
+              <Sparkles size={14} />
+              <span lang={showHint && pronounce ? native : pack.id}>
+                {showHint ? (pronounce ? `${pronounce} · ${reading}` : reading) : 'Sound hint'}
+              </span>
+            </button>
             <div
               className={locked ? 'spelling finalTile' : 'spelling'}
               lang={pack.id}
