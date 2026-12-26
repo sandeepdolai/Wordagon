@@ -219,4 +219,23 @@ test('All 6 Tier-1 First Languages define clues, examples, chapters, and UI text
   assert.equal(conceptText('es', 0).word, 'avión')
   assert.equal(conceptText('ja', 12).word, 'うれしい')
 })
+test('Native phonetic guides cover all 112 English words and all 12 shared words for every First Language pair', async () => {
+  const { nativePronunciation, nativeOptions } = await server.ssrLoadModule('/src/locales/index.ts')
+  for (const pack of packs) {
+    for (const nat of nativeOptions) {
+      for (let i = 0; i < pack.entries.length; i++) {
+        const guide = nativePronunciation(nat.id, pack.id, i)
+        if (nat.id === pack.id) {
+          assert.equal(guide, '')
+        } else {
+          assert.ok(guide.length > 0, `Missing phonetic guide for native=${nat.id}, target=${pack.id}, #${i}`)
+        }
+      }
+    }
+  }
+  assert.equal(nativePronunciation('de', 'en', 0), 'är-plehn')
+  assert.equal(nativePronunciation('ja', 'en', 0), 'エアプレイン')
+  assert.equal(nativePronunciation('ko', 'en', 0), '에어플레인')
+  assert.equal(nativePronunciation('en', 'ja', 0), 'hee-koh-kee')
+})
 

@@ -933,6 +933,28 @@ dialog::backdrop {
   display: block;
   font-weight: 430;
 }
+.wordLine .wordSub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 7px;
+  margin-top: 2px;
+}
+.pronounceTag {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--sky) 14%, transparent);
+  color: color-mix(in srgb, var(--sky) 82%, var(--text));
+  font-size: 12.5px;
+  font-weight: 550;
+  line-height: 1.45;
+}
+:root.light .pronounceTag {
+  color: #1d62c8;
+  background: color-mix(in srgb, var(--sky) 11%, transparent);
+}
 .studio .wordLine .orb {
   box-shadow: none;
 }

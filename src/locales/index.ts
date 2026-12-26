@@ -6,6 +6,7 @@ import { frLocale } from './fr'
 import { jaLocale } from './ja'
 import { koLocale } from './ko'
 import type { ConceptEntry, LocalePack, NativeLang, UiKey } from './types'
+import { getNativePhonetic } from './phonetics'
 
 export type { NativeLang, UiKey, LocalePack, ConceptEntry }
 
@@ -191,4 +192,12 @@ export function conceptText(nativeLang: string | undefined, index: number): {
 export function chapterName(nativeLang: string | undefined, index: number) {
   const loc = localePacks[resolveNative(nativeLang)]
   return loc.chapters[index] ?? chapters[index] ?? ''
+}
+
+export function nativePronunciation(
+  nativeLang: string | undefined,
+  targetLang: string,
+  index: number,
+) {
+  return getNativePhonetic(resolveNative(nativeLang), targetLang, index)
 }

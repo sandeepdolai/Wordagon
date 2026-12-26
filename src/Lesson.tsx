@@ -16,7 +16,7 @@ import { concepts, levels } from './lessons'
 import { firstGuess } from './league'
 import { words } from './content'
 import { chapters } from './journey'
-import { conceptText } from './locales'
+import { conceptText, nativePronunciation } from './locales'
 import {
   position,
   completeWord,
@@ -64,6 +64,7 @@ export function Lesson({
   const start = useRef<{ x: number; y: number } | null>(null)
   const [scene] = concepts[i]
   const { clue: meaning, example: translation } = conceptText(native, i)
+  const pronounce = nativePronunciation(native, pack.id, i)
   const [word, reading, example] = pack.entries[i]
   const { letters, gaps, options, meanings } = task
   const locked = result !== null
@@ -336,7 +337,7 @@ export function Lesson({
           {quiz && !resolved ? (
             <div className="mystery">
               <span lang={pack.id}>{word}</span>
-              <small>{reading}</small>
+              <small>{pronounce ? `${pronounce} · ${reading}` : reading}</small>
               <button className="orb" onClick={() => speak(word)} aria-label="Play pronunciation">
                 <Volume2 />
               </button>
@@ -427,7 +428,7 @@ export function Lesson({
                 <Volume2 size={21} />
               </button>
             </div>
-            <span className="reading">{reading}</span>
+            <span className="reading">{pronounce ? `${pronounce} · ${reading}` : reading}</span>
             <p>{meaning}</p>
             <div className="example">
               <div>

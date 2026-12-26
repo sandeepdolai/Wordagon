@@ -31,7 +31,7 @@ import { Artwork } from './Artwork'
 import type { Account } from './cloud'
 import { AuthSheet, type PreviewUser } from './AuthSheet'
 import { PlanSheet, planLabel, type PlanTier } from './PlanSheet'
-import { conceptText, nativeOptions } from './locales'
+import { conceptText, nativeOptions, nativePronunciation } from './locales'
 
 export interface PreviewAuth {
   user: PreviewUser | null
@@ -458,7 +458,8 @@ export function Library({
     )
     .filter((i) => {
       const loc = conceptText(native, i)
-      return [pack.entries[i][0], pack.entries[i][1], loc.word, loc.clue].some((text) =>
+      const pronounce = nativePronunciation(native, pack.id, i)
+      return [pack.entries[i][0], pack.entries[i][1], loc.word, loc.clue, pronounce].some((text) =>
         text.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()),
       )
     })
@@ -509,8 +510,8 @@ export function Library({
         {entries.map((i) => {
           const [word, reading, example] = pack.entries[i]
           const loc = conceptText(native, i)
+          const pronounce = nativePronunciation(native, pack.id, i)
           const saved = data.stars.includes(token(pack.id, i))
-          const rowHint = pack.id !== native ? loc.word : reading
           return (
             <div key={i}>
               <div className="wordLine">
@@ -520,7 +521,18 @@ export function Library({
                   </span>
                   <span lang={pack.id}>
                     {word}
-                    <small>{rowHint}</small>
+                    {pack.id !== native ? (
+                      <small className="wordSub">
+                        <span>{loc.word}</span>
+                        {pronounce && (
+                          <span className="pronounceTag" lang={native}>
+                            {pronounce}
+                          </span>
+                        )}
+                      </small>
+                    ) : (
+                      <small>{reading}</small>
+                    )}
                   </span>
                 </button>
                 <button className="orb" onClick={() => speak(word)} aria-label={'Hear ' + word}>
@@ -538,7 +550,9 @@ export function Library({
               {active === i && (
                 <div className="detail">
                   <p>{loc.clue}</p>
-                  {pack.id !== native && <small>{reading}</small>}
+                  {pack.id !== native && (
+                    <small>{pronounce ? `${pronounce} · ${reading}` : reading}</small>
+                  )}
                   <div className="detailExample">
                     <div>
                       <span lang={pack.id}>{example}</span>
