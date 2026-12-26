@@ -172,3 +172,27 @@ test('Cloud sync merges local and remote progress without losing words, stars, d
   assert.equal(stats.wins, 3)
   assert.equal(stats.light, true)
 })
+test('Mistake shields start at 5, recharge over time or via review, and Plus protects missed days', async () => {
+  const { currentShields, spendShield, earnShield, streakInfo, maxShields, shieldRegenMs } =
+    await server.ssrLoadModule('/src/study.ts')
+  let state = { ...defaults }
+  assert.equal(currentShields(state, 1000).count, maxShields)
+  for (let i = 0; i < 5; i++) state = spendShield(state, 1000)
+  assert.equal(currentShields(state, 1000).count, 0)
+  // Cannot go below 0
+  state = spendShield(state, 1000)
+  assert.equal(currentShields(state, 1000).count, 0)
+  // Regenerates 1 shield after 30 minutes
+  assert.equal(currentShields(state, 1000 + shieldRegenMs).count, 1)
+  // Review practice earns +1 immediately
+  state = earnShield(state, 1, 1000)
+  assert.equal(currentShields(state, 1000).count, 1)
+  // Missed yesterday breaks free streak (0 freezes), but Plus auto-freezes it
+  const today = 20500
+  const days = [today - 4, today - 3, today - 2]
+  assert.equal(streakInfo(days, false, 0, today).streak, 0)
+  const plusStreak = streakInfo(days, true, 0, today)
+  assert.equal(plusStreak.streak, 3)
+  assert.equal(plusStreak.protectedGap, true)
+})
+

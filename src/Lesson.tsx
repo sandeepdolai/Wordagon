@@ -1,5 +1,16 @@
 import { useState, useEffect, useRef, type PointerEvent } from 'react'
-import { ArrowRight, Bookmark, Check, ChevronDown, Volume2, Undo2, X } from 'lucide-react'
+import {
+  ArrowRight,
+  Bookmark,
+  Check,
+  ChevronDown,
+  Crown,
+  RotateCcw,
+  ShieldAlert,
+  Volume2,
+  Undo2,
+  X,
+} from 'lucide-react'
 import { Artwork } from './Artwork'
 import { concepts, levels } from './lessons'
 import { firstGuess } from './league'
@@ -21,18 +32,24 @@ export function Lesson({
   difficulty,
   forced,
   finish,
+  openPlus,
+  rechargeSignal = 0,
 }: {
   study: Study
   difficulty: () => void
   forced: number[] | null
   finish: () => void
+  openPlus?: () => void
+  rechargeSignal?: number
 }) {
-  const { data, pack, patch, speak, star } = study
+  const { data, pack, patch, speak, star, shields, hasPlus, loseShield, refillShield } = study
   const journey = data.mode === 'Journey'
   const path = position(data)
   const [completed, celebrate] = useState<number | null>(() =>
     journey && path.at >= path.length ? path.levels : null,
   )
+  const [recharging, setRecharging] = useState(false)
+  const [earnedShield, setEarnedShield] = useState(false)
   const [i, set] = useState(() =>
     journey ? path.start + Math.min(path.at, path.length - 1) : (forced?.[0] ?? nextCard(data)),
   )
@@ -71,11 +88,36 @@ export function Lesson({
   const step = journey ? (index % path.size) + 1 : count + Number(!data.history[token(pack.id, i)])
   const total = journey ? path.size : pack.entries.length
   const progressStart = journey ? i - step + 1 : 0
+
+  function startRechargePractice() {
+    const seenIndex = pack.entries.findIndex((_, j) => !!data.history[token(pack.id, j)])
+    const target = seenIndex >= 0 ? seenIndex : path.start
+    setRecharging(true)
+    setEarnedShield(false)
+    set(target)
+    mode(false)
+    change(puzzle(pack.id, target, 0))
+    pick([])
+    show(null)
+    settle(false)
+  }
+
+  useEffect(() => {
+    if (rechargeSignal > 0) startRechargePractice()
+  }, [rechargeSignal])
+
   function answer(ok: boolean, ids: number[] = []) {
     if (locked) return
     show(ok)
     const updated = answered(data, i, ok, quiz)
     patch(journey && ok ? completeWord(updated, i) : updated)
+    if (ok && recharging) {
+      refillShield(1)
+      setEarnedShield(true)
+      setRecharging(false)
+    } else if (!ok && !hasPlus && !recharging) {
+      loseShield()
+    }
     feedback(ok, data.feedback)
     if (typeof scene === 'number' && !quiz) {
       const wrong = ids.findIndex((id, n) => upper(options[id]) !== upper(letters[gaps[n]]))
@@ -132,6 +174,7 @@ export function Lesson({
         change(puzzle(pack.id, j, data.level))
         pick([])
         show(null)
+        setEarnedShield(false)
         settle(false)
         move(false)
         shift({ x: 0, y: 0 })
@@ -221,6 +264,31 @@ export function Lesson({
       </section>
     )
   }
+  if (!hasPlus && shields.count <= 0 && !recharging && !resolved && !forced) {
+    return (
+      <section className="lesson" aria-label="Out of mistake shields">
+        <div className="shieldEmptyCard" role="status">
+          <span className="shieldEmptyIcon" aria-hidden="true">
+            <ShieldAlert size={28} />
+          </span>
+          <h2>Out of mistake shields</h2>
+          <p>
+            All 6 languages stay free. Practice 1 review word to earn +1 shield back, or unlock Unlimited Shields with Plus.
+          </p>
+          <div className="shieldEmptyActions">
+            <button type="button" className="ink" onClick={openPlus}>
+              <Crown size={17} />
+              Unlock Unlimited Shields
+            </button>
+            <button type="button" className="secondaryBtn" onClick={startRechargePractice}>
+              <RotateCcw size={16} />
+              Practice 1 word (+1 Shield)
+            </button>
+          </div>
+        </div>
+      </section>
+    )
+  }
   const title =
     quiz && !resolved
       ? 'Choose the meaning'
@@ -229,6 +297,11 @@ export function Lesson({
         : 'Choose the missing letters'
   return (
     <section className={'lesson' + (moving ? ' leaving' : '')} aria-label="Word practice">
+      {recharging && (
+        <div className="rechargeBanner" role="status">
+          <span className="vitalTag">+1 shield review</span>
+        </div>
+      )}
       <div className="fan" key={scene + String(quiz)}>
         {[3, 2, 1].map((n) => (
           <div key={n} className={'under u' + n}>
@@ -336,7 +409,15 @@ export function Lesson({
           <div className="reveal" role="status">
             <div className={'verdict ' + (result ? 'rightAnswer' : 'wrongAnswer')}>
               {result ? <Check size={16} /> : <X size={16} />}
-              {result ? 'Correct' : 'Let’s review'}
+              {result
+                ? earnedShield
+                  ? 'Correct · +1 shield!'
+                  : 'Correct'
+                : !hasPlus && !recharging
+                  ? 'Let’s review · -1 shield'
+                  : hasPlus
+                    ? 'Let’s review · Protected'
+                    : 'Let’s review'}
             </div>
             <div className="spoken">
               <strong lang={pack.id}>{word}</strong>

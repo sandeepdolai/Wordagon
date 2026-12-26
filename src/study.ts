@@ -24,6 +24,9 @@ type Data = {
   days: number[]
   readings: boolean
   katakana: boolean
+  shields?: number
+  shieldAt?: number
+  freezes?: number
 }
 export const defaults: Data = {
   mode: 'Flashcards',
@@ -39,7 +42,12 @@ export const defaults: Data = {
   days: [],
   readings: true,
   katakana: false,
+  shields: 5,
+  shieldAt: 0,
+  freezes: 1,
 }
+export const maxShields = 5
+export const shieldRegenMs = 30 * 60 * 1000
 const key = 'rikoword-study-v1'
 const day = 86400000
 function localDay() {
@@ -95,6 +103,45 @@ export function dueReviews(data: Data, now = Date.now()) {
       return r && (r.stage < 2 || r.due <= now)
     })
 }
+export function currentShields(data: Pick<Data, 'shields' | 'shieldAt'>, now = Date.now()) {
+  const base =
+    typeof data.shields === 'number' ? Math.max(0, Math.min(maxShields, data.shields)) : maxShields
+  const at = typeof data.shieldAt === 'number' ? data.shieldAt : 0
+  if (base >= maxShields || at <= 0) return { count: maxShields, max: maxShields, nextInMs: 0 }
+  const elapsed = Math.max(0, now - at)
+  const recovered = Math.floor(elapsed / shieldRegenMs)
+  const count = Math.min(maxShields, base + recovered)
+  const nextInMs = count >= maxShields ? 0 : shieldRegenMs - (elapsed % shieldRegenMs)
+  return { count, max: maxShields, nextInMs }
+}
+export function spendShield(data: Data, now = Date.now()): Data {
+  const cur = currentShields(data, now)
+  if (cur.count <= 0) return { ...data, shields: 0 }
+  const nextCount = cur.count - 1
+  const nextAt = cur.count >= maxShields ? now : now - (shieldRegenMs - cur.nextInMs)
+  return { ...data, shields: nextCount, shieldAt: nextAt }
+}
+export function earnShield(data: Data, amount = 1, now = Date.now()): Data {
+  const cur = currentShields(data, now)
+  const nextCount = Math.min(maxShields, cur.count + Math.max(1, amount))
+  const nextAt = nextCount >= maxShields ? 0 : cur.count < maxShields ? now - (shieldRegenMs - cur.nextInMs) : 0
+  return { ...data, shields: nextCount, shieldAt: nextAt }
+}
+export function streakInfo(days: number[], hasPlus = false, freezes = 0, today = localDay()) {
+  const practicedToday = days.includes(today)
+  let start: number | null = null
+  let protectedGap = false
+  if (practicedToday) start = today
+  else if (days.includes(today - 1)) start = today - 1
+  else if ((hasPlus || freezes > 0) && days.includes(today - 2)) {
+    start = today - 2
+    protectedGap = true
+  }
+  if (start === null) return { streak: 0, practicedToday, protectedGap }
+  let streak = 0
+  while (days.includes(start - streak)) streak++
+  return { streak, practicedToday, protectedGap }
+}
 function load(): Data {
   try {
     const data = { ...defaults, ...JSON.parse(localStorage.getItem(key) || '{}') }
@@ -107,7 +154,15 @@ function load(): Data {
       Array.isArray(data.days) &&
       Array.isArray(data.stars)
     )
-      return data
+      return {
+        ...data,
+        shields:
+          typeof data.shields === 'number'
+            ? Math.max(0, Math.min(maxShields, data.shields))
+            : maxShields,
+        shieldAt: typeof data.shieldAt === 'number' ? data.shieldAt : 0,
+        freezes: typeof data.freezes === 'number' ? Math.max(0, data.freezes) : 1,
+      }
   } catch {}
   return defaults
 }
@@ -219,8 +274,9 @@ export function feedback(correct: boolean, enabled: boolean) {
     note.stop(ctx.currentTime + 0.16)
   } catch {}
 }
-export function useStudy(legacy: Legacy) {
+export function useStudy(legacy: Legacy, hasPlus = false) {
   const [data, save] = useState(() => migrate(load(), legacy))
+  const [now, setNow] = useState(() => Date.now())
   function battleWord(text: string, ok: boolean) {
     const index = words.findIndex((w) => w.text === text)
     if (index < 0) return
@@ -280,16 +336,30 @@ export function useStudy(legacy: Legacy) {
     }
     engine.speak(u)
   }
-  const today = localDay()
-  let streak = 0,
-    start = data.days.includes(today) ? today : today - 1
-  while (data.days.includes(start - streak)) streak++
+  const shields = currentShields(data, now)
+  useEffect(() => {
+    if (shields.count >= maxShields || hasPlus) return
+    const timer = window.setInterval(() => setNow(Date.now()), 15000)
+    return () => window.clearInterval(timer)
+  }, [shields.count, hasPlus])
+  const { streak, practicedToday, protectedGap } = streakInfo(data.days, hasPlus, data.freezes)
   const mastered = Object.values(data.history).filter((x) => x.stage === 3).length
   function star(i: number) {
     const id = token(data.lang, i)
     patch({
       stars: data.stars.includes(id) ? data.stars.filter((k) => k !== id) : [...data.stars, id],
     })
+  }
+  function loseShield() {
+    if (hasPlus) return
+    const ts = Date.now()
+    setNow(ts)
+    save((prev) => spendShield(prev, ts))
+  }
+  function refillShield(amount = 1) {
+    const ts = Date.now()
+    setNow(ts)
+    save((prev) => earnShield(prev, amount, ts))
   }
   const replace = (next: Data) => save(next)
   return {
@@ -304,6 +374,12 @@ export function useStudy(legacy: Legacy) {
     blocked,
     notice,
     streak,
+    practicedToday,
+    protectedGap,
+    shields,
+    hasPlus,
+    loseShield,
+    refillShield,
     mastered,
   }
 }

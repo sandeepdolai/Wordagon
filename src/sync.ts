@@ -21,6 +21,9 @@ export type SyncedStudy = {
   days: number[]
   readings: boolean
   katakana: boolean
+  shields?: number
+  shieldAt?: number
+  freezes?: number
 }
 export type SyncedStats = {
   best: number

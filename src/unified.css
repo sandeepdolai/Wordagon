@@ -244,7 +244,7 @@
 .library-page .segments button {
   min-width: 0;
 }
-@media (min-width: 960px) {
+@media (min-width: 1060px) {
   .modeLine {
     position: absolute;
     left: 50%;

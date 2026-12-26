@@ -15,6 +15,9 @@ import {
   Smile,
   Bot,
   Target,
+  Flame,
+  Shield,
+  Infinity as InfinityIcon,
 } from 'lucide-react'
 import { Lobby, OnlineGame } from './Multiplayer'
 import { invite, saved, type Session } from './online'
@@ -38,6 +41,7 @@ import {
 } from './Controls'
 import type { PreviewUser } from './AuthSheet'
 import type { PlanTier } from './PlanSheet'
+import { StreakSheet } from './StreakSheet'
 import { useAccount } from './cloud'
 import './style.css'
 import './desktop.css'
@@ -110,7 +114,19 @@ function winner(r: Summary) {
 }
 function App() {
   const [p, update] = useState(load)
-  const study = useStudy(p)
+  const [previewPlan, setPreviewPlan] = useState<PlanTier>(() => {
+    try {
+      const savedPlan = sessionStorage.getItem('rikoword-plan-preview-v1')
+      if (savedPlan === 'monthly' || savedPlan === 'yearly' || savedPlan === 'free') return savedPlan
+    } catch {}
+    return 'free'
+  })
+  useEffect(() => {
+    try {
+      sessionStorage.setItem('rikoword-plan-preview-v1', previewPlan)
+    } catch {}
+  }, [previewPlan])
+  const study = useStudy(p, previewPlan !== 'free')
   const { data, patch } = study
   const account = useAccount({
     studyData: data,
@@ -143,19 +159,8 @@ function App() {
     onSignIn: setPreviewUser,
     onSignOut: () => setPreviewUser(null),
   }
-  const [previewPlan, setPreviewPlan] = useState<PlanTier>(() => {
-    try {
-      const savedPlan = sessionStorage.getItem('rikoword-plan-preview-v1')
-      if (savedPlan === 'monthly' || savedPlan === 'yearly' || savedPlan === 'free') return savedPlan
-    } catch {}
-    return 'free'
-  })
-  useEffect(() => {
-    try {
-      sessionStorage.setItem('rikoword-plan-preview-v1', previewPlan)
-    } catch {}
-  }, [previewPlan])
   const [settingsSection, setSettingsSection] = useState<SettingsSection>('home')
+  const [rechargeSignal, setRechargeSignal] = useState(0)
   const [session, reset] = useState(0)
   function selectMode(mode: typeof data.mode) {
     if (mode === data.mode && forced === null) return
@@ -471,15 +476,37 @@ function App() {
           RikoWord
         </button>
         {['Learn', 'Progress', 'Library', 'Chart'].includes(screen) && (
-          <button
-            className="language"
-            aria-label={'Language, ' + study.pack.name}
-            onClick={() => overlay('Language')}
-          >
-            <Globe2 size={18} />
-            {study.pack.name}
-            <ChevronDown size={15} />
-          </button>
+          <>
+            <button
+              className={
+                'headerVitals' +
+                (study.hasPlus ? ' plus' : study.shields.count === 0 ? ' empty' : '')
+              }
+              aria-label={`Streak ${study.streak} ${study.streak === 1 ? 'day' : 'days'}, ${
+                study.hasPlus ? 'Unlimited shields' : `${study.shields.count} of 5 shields`
+              }`}
+              onClick={() => overlay('Streak & Shields')}
+            >
+              <span className="vitalItem flame">
+                <Flame size={15} />
+                <b>{study.streak}</b>
+              </span>
+              <i className="vitalSep" aria-hidden="true" />
+              <span className="vitalItem shield">
+                {study.hasPlus ? <InfinityIcon size={15} /> : <Shield size={15} />}
+                <b>{study.hasPlus ? 'Plus' : study.shields.count}</b>
+              </span>
+            </button>
+            <button
+              className="language"
+              aria-label={'Language, ' + study.pack.name}
+              onClick={() => overlay('Language')}
+            >
+              <Globe2 size={18} />
+              {study.pack.name}
+              <ChevronDown size={15} />
+            </button>
+          </>
         )}
         <button
           className="orb"
@@ -521,6 +548,11 @@ function App() {
               else force(forced?.slice(1) ?? null)
             }}
             difficulty={() => show('Difficulty')}
+            openPlus={() => {
+              setSettingsSection('plan')
+              overlay('Settings')
+            }}
+            rechargeSignal={rechargeSignal}
           />
         ) : screen === 'Library' ? (
           <Library
@@ -553,6 +585,7 @@ function App() {
               setSettingsSection(section)
               overlay('Settings')
             }}
+            openStreak={() => overlay('Streak & Shields')}
           />
         ) : screen === 'Leaders' ? (
           <Leaders
@@ -596,6 +629,19 @@ function App() {
               done={() => {
                 close()
                 if (screen !== 'Chart') navigate('Learn')
+              }}
+            />
+          ) : sheet === 'Streak & Shields' ? (
+            <StreakSheet
+              study={study}
+              onOpenPlus={() => {
+                setSettingsSection('plan')
+                overlay('Settings')
+              }}
+              onStartReview={() => {
+                close()
+                navigate('Learn')
+                setRechargeSignal((n) => n + 1)
               }}
             />
           ) : (

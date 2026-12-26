@@ -22,6 +22,7 @@ import {
   LogOut,
   RefreshCw,
   Crown,
+  Shield,
   UserRound,
 } from 'lucide-react'
 import { packs, concepts, levels, charts } from './lessons'
@@ -751,6 +752,7 @@ export function Stats({
   preview,
   plan,
   openSettings,
+  openStreak,
 }: {
   study: Study
   rank: ReactNode
@@ -759,8 +761,9 @@ export function Stats({
   preview: PreviewAuth
   plan: PlanTier
   openSettings: (section?: SettingsSection) => void
+  openStreak: () => void
 }) {
-  const { streak, data, pack } = study
+  const { streak, shields, hasPlus, data, pack } = study
   const path = position(data)
   const entries = pack.entries.map((_, i) => data.history[token(pack.id, i)]).filter(Boolean)
   const userName = account.user?.displayName || preview.user?.name
@@ -770,13 +773,17 @@ export function Stats({
       <h1>Progress</h1>
       <div className="progressCards">
         {rank}
-        <div className="readout">
+        <button type="button" className="readout readoutBtn" onClick={openStreak}>
           <Flame size={31} color="#F2B90C" />
           <strong>
             {streak} day{streak === 1 ? '' : 's'}
           </strong>
           <span>Practice streak</span>
-        </div>
+          <small className={'readoutShield' + (hasPlus ? ' plus' : shields.count === 0 ? ' empty' : '')}>
+            <Shield size={12} />
+            {hasPlus ? 'Unlimited' : `${shields.count}/5 shields`}
+          </small>
+        </button>
       </div>
       <div className="summary">
         <h2>{pack.name}</h2>

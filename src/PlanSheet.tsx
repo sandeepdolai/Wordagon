@@ -6,15 +6,16 @@ export type PlanTier = 'free' | 'monthly' | 'yearly'
 type BillingCycle = 'monthly' | 'yearly'
 
 const plusFeatures = [
-  'All 6 languages & full decks (EN, ES, FR, JA, DE, KO)',
-  'Unlimited Journey levels & Speed Run mode',
-  'Native voice audio for every example sentence',
-  'Cloud progress sync across Google, Phone, or Gmail',
+  'Unlimited mistake shields (never pause at 0 / 5)',
+  'Auto Streak Freeze — missed days stay protected',
+  'Fearless Hard Mode & Speed Run practice',
+  'Plus crown badge & cross-device sync preview',
 ]
 
 const freeFeatures = [
-  'Starter word packs & daily practice streak',
-  'Character & sound charts across languages',
+  'All 6 languages (EN, ES, FR, JA, DE, KO) unlocked',
+  '5 daily mistake shields + free review refills',
+  'Character & sound charts + example voice audio',
 ]
 
 export function planLabel(plan: PlanTier) {
@@ -75,8 +76,8 @@ export function PlanSheet({
           </div>
           <p>
             {isSubscribed
-              ? 'Your preview subscription is unlocked across all languages and practice modes.'
-              : 'Learn all 6 languages at your own pace with full audio and cross-device sync.'}
+              ? 'Unlimited shields and automatic Streak Freeze are active across all 6 languages.'
+              : 'Every language, chart, and voice is free. Upgrade for unlimited shields and streak protection.'}
           </p>
         </div>
       </div>
