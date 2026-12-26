@@ -24,6 +24,7 @@ type Data = {
   days: number[]
   readings: boolean
   katakana: boolean
+  native?: string
   shields?: number
   shieldAt?: number
   freezes?: number
@@ -42,6 +43,7 @@ export const defaults: Data = {
   days: [],
   readings: true,
   katakana: false,
+  native: 'en',
   shields: 5,
   shieldAt: 0,
   freezes: 1,
@@ -156,6 +158,7 @@ function load(): Data {
     )
       return {
         ...data,
+        native: packs.some((p) => p.id === data.native) ? data.native : 'en',
         shields:
           typeof data.shields === 'number'
             ? Math.max(0, Math.min(maxShields, data.shields))
@@ -361,6 +364,7 @@ export function useStudy(legacy: Legacy, hasPlus = false) {
     setNow(ts)
     save((prev) => earnShield(prev, amount, ts))
   }
+  const native = packs.some((p) => p.id === data.native) ? data.native! : 'en'
   const replace = (next: Data) => save(next)
   return {
     data,
@@ -368,6 +372,7 @@ export function useStudy(legacy: Legacy, hasPlus = false) {
     replace,
     battleWord,
     pack,
+    native,
     speak,
     star,
     voices,

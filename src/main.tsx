@@ -41,6 +41,7 @@ import {
 import type { PreviewUser } from './AuthSheet'
 import type { PlanTier } from './PlanSheet'
 import { StreakSheet } from './StreakSheet'
+import { t } from './locales'
 import { useAccount } from './cloud'
 import './style.css'
 import './desktop.css'
@@ -226,6 +227,9 @@ function App() {
       .querySelector('meta[name="theme-color"]')
       ?.setAttribute('content', p.light ? '#f4f4f4' : '#151517')
   }, [p])
+  useEffect(() => {
+    document.documentElement.lang = study.native
+  }, [study.native])
   useEffect(() => {
     window.scrollTo(0, 0)
   }, [screen, game, match])
@@ -607,7 +611,20 @@ function App() {
         speed={() => play('Speed Run')}
       />
       {sheet && (
-        <Sheet title={sheet} close={close}>
+        <Sheet
+          title={
+            sheet === 'Settings'
+              ? t(study.native, 'settingsTitle')
+              : sheet === 'Streak & Shields'
+                ? t(study.native, 'streakSheetTitle')
+                : sheet === 'Journey levels'
+                  ? t(study.native, 'levels')
+                  : sheet === 'Language'
+                    ? t(study.native, 'iWantToLearn')
+                    : sheet
+          }
+          close={close}
+        >
           {sheet === 'Journey levels' ? (
             <Path
               study={study}
@@ -621,7 +638,7 @@ function App() {
           ) : sheet === 'Language' ? (
             <Dial
               study={study}
-              action={screen === 'Chart' ? (name) => name + ' chart' : undefined}
+              action={screen === 'Chart' ? (name) => t(study.native, 'chartBtn', { lang: name }) : undefined}
               done={() => {
                 close()
                 if (screen !== 'Chart') navigate('Learn')

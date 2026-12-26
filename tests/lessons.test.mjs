@@ -195,4 +195,28 @@ test('Mistake shields start at 5, recharge over time or via review, and Plus pro
   assert.equal(plusStreak.streak, 3)
   assert.equal(plusStreak.protectedGap, true)
 })
+test('All 6 Tier-1 First Languages define clues, examples, chapters, and UI text for all 112 concepts', async () => {
+  const { localePacks, conceptText, chapterName, t, nativeOptions } =
+    await server.ssrLoadModule('/src/locales/index.ts')
+  assert.deepEqual(
+    nativeOptions.map((n) => n.id),
+    ['en', 'es', 'fr', 'de', 'ja', 'ko'],
+  )
+  for (const opt of nativeOptions) {
+    const loc = localePacks[opt.id]
+    assert.equal(loc.sharedClues.length, 12)
+    assert.equal(loc.journey.length, 100)
+    assert.equal(loc.chapters.length, 10)
+    assert.ok(t(opt.id, 'learn').length > 0)
+    assert.ok(chapterName(opt.id, 0).length > 0)
+    for (let i = 0; i < concepts.length; i++) {
+      const entry = conceptText(opt.id, i)
+      assert.ok(entry.word.length > 0, `Missing word for ${opt.id} #${i}`)
+      assert.ok(entry.clue.length > 0, `Missing clue for ${opt.id} #${i}`)
+      assert.ok(entry.example.length > 0, `Missing example for ${opt.id} #${i}`)
+    }
+  }
+  assert.equal(conceptText('es', 0).word, 'avión')
+  assert.equal(conceptText('ja', 12).word, 'うれしい')
+})
 

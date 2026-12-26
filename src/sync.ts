@@ -21,6 +21,7 @@ export type SyncedStudy = {
   days: number[]
   readings: boolean
   katakana: boolean
+  native?: string
   shields?: number
   shieldAt?: number
   freezes?: number

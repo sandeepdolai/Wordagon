@@ -12,10 +12,10 @@ import {
   X,
 } from 'lucide-react'
 import { Artwork } from './Artwork'
-import { concepts, levels } from './lessons'
+import { concepts } from './lessons'
 import { firstGuess } from './league'
 import { words } from './content'
-import { chapters } from './journey'
+import { chapterName, conceptText, t } from './locales'
 import {
   position,
   completeWord,
@@ -42,7 +42,7 @@ export function Lesson({
   openPlus?: () => void
   rechargeSignal?: number
 }) {
-  const { data, pack, patch, speak, star, shields, hasPlus, loseShield, refillShield } = study
+  const { data, pack, native, patch, speak, star, shields, hasPlus, loseShield, refillShield } = study
   const journey = data.mode === 'Journey'
   const path = position(data)
   const [completed, celebrate] = useState<number | null>(() =>
@@ -61,7 +61,8 @@ export function Lesson({
   const [moving, move] = useState(false)
   const [drag, shift] = useState({ x: 0, y: 0 })
   const start = useRef<{ x: number; y: number } | null>(null)
-  const [scene, meaning, translation] = concepts[i]
+  const [scene] = concepts[i]
+  const { clue: meaning, example: translation } = conceptText(native, i)
   const [word, reading, example] = pack.entries[i]
   const { letters, gaps, options, meanings } = task
   const locked = result !== null
@@ -235,9 +236,11 @@ export function Lesson({
         <div className="postcard">
           <Artwork scene={concepts[path.start + (completed - 1) * path.size][0]} />
         </div>
-        <h1>{end ? 'Journey complete' : 'Level ' + completed + ' complete'}</h1>
+        <h1>
+          {end ? t(native, 'journeyComplete') : t(native, 'levelComplete', { n: completed })}
+        </h1>
         <p>
-          {completed * path.size} of {path.length} words · {pack.name}
+          {t(native, 'wordsOf', { a: completed * path.size, b: path.length })} · {pack.name}
         </p>
         <button
           className="ink"
@@ -252,13 +255,13 @@ export function Lesson({
           }}
         >
           {end
-            ? 'Review in Flashcards'
-            : 'Next level' + (pack.id === 'en' ? ' · ' + chapters[completed] : '')}{' '}
+            ? t(native, 'reviewInFlashcards')
+            : t(native, 'nextLevel') + (pack.id === 'en' ? ' · ' + chapterName(native, completed) : '')}{' '}
           <ArrowRight size={18} />
         </button>
         {!end && (
           <button className="plain" onClick={() => patch({ mode: 'Flashcards' })}>
-            Review in Flashcards <ArrowRight size={16} />
+            {t(native, 'reviewInFlashcards')} <ArrowRight size={16} />
           </button>
         )}
       </section>
@@ -271,18 +274,16 @@ export function Lesson({
           <span className="shieldEmptyIcon" aria-hidden="true">
             <ShieldAlert size={28} />
           </span>
-          <h2>Out of mistake shields</h2>
-          <p>
-            All 6 languages stay free. Practice 1 review word to earn +1 shield back, or unlock Unlimited Shields with Plus.
-          </p>
+          <h2>{t(native, 'outOfShields')}</h2>
+          <p>{t(native, 'outOfShieldsDesc')}</p>
           <div className="shieldEmptyActions">
             <button type="button" className="ink" onClick={openPlus}>
               <Crown size={17} />
-              Unlock Unlimited Shields
+              {t(native, 'unlockUnlimited')}
             </button>
             <button type="button" className="secondaryBtn" onClick={startRechargePractice}>
               <RotateCcw size={16} />
-              Practice 1 word (+1 Shield)
+              {t(native, 'practiceOneWord')}
             </button>
           </div>
         </div>
@@ -291,15 +292,15 @@ export function Lesson({
   }
   const title =
     quiz && !resolved
-      ? 'Choose the meaning'
+      ? t(native, 'chooseMeaning')
       : gaps.length === 1
-        ? 'Choose the missing letter'
-        : 'Choose the missing letters'
+        ? t(native, 'chooseLetter')
+        : t(native, 'chooseLetters')
   return (
     <section className={'lesson' + (moving ? ' leaving' : '')} aria-label="Word practice">
       {recharging && (
         <div className="rechargeBanner" role="status">
-          <span className="vitalTag">+1 shield review</span>
+          <span className="vitalTag">{t(native, 'plusReviewBadge')}</span>
         </div>
       )}
       <div className="fan" key={scene + String(quiz)}>
@@ -344,7 +345,7 @@ export function Lesson({
           )}
           {resolved && (
             <div className="swipeHint" aria-hidden="true">
-              {forced?.length === 1 ? 'Swipe to finish' : 'Swipe to continue'}{' '}
+              {forced?.length === 1 ? t(native, 'swipeFinish') : t(native, 'swipeContinue')}{' '}
               <ArrowRight size={14} />
             </div>
           )}
@@ -364,9 +365,15 @@ export function Lesson({
             onClick={difficulty}
             disabled={locked || quiz}
             data-level={data.level}
-            aria-label={quiz ? 'Meaning quiz' : 'Difficulty, ' + levels[data.level]}
+            aria-label={
+              quiz
+                ? t(native, 'meaningQuiz')
+                : t(native, 'difficultyTitle') + ', ' + t(native, (['easy', 'medium', 'hard'] as const)[data.level])
+            }
           >
-            {quiz ? 'Meaning quiz' : levels[data.level]}
+            {quiz
+              ? t(native, 'meaningQuiz')
+              : t(native, (['easy', 'medium', 'hard'] as const)[data.level])}
             {!resolved && !quiz && <ChevronDown size={15} />}
           </button>
           <div className="steps" aria-hidden="true">
@@ -411,13 +418,13 @@ export function Lesson({
               {result ? <Check size={16} /> : <X size={16} />}
               {result
                 ? earnedShield
-                  ? 'Correct · +1 shield!'
-                  : 'Correct'
+                  ? `${t(native, 'correct')} · ${t(native, 'shieldEarned')}`
+                  : t(native, 'correct')
                 : !hasPlus && !recharging
-                  ? 'Let’s review · -1 shield'
+                  ? `${t(native, 'reviewLabel')} · ${t(native, 'shieldDeduct')}`
                   : hasPlus
-                    ? 'Let’s review · Protected'
-                    : 'Let’s review'}
+                    ? `${t(native, 'reviewLabel')} · ${t(native, 'protectedLabel')}`
+                    : t(native, 'reviewLabel')}
             </div>
             <div className="spoken">
               <strong lang={pack.id}>{word}</strong>
@@ -430,7 +437,7 @@ export function Lesson({
             <div className="example">
               <div>
                 <span lang={pack.id}>{example}</span>
-                {pack.id !== 'en' && <small>{translation}</small>}
+                {pack.id !== native && <small>{translation}</small>}
               </div>
               <button
                 type="button"
@@ -443,12 +450,10 @@ export function Lesson({
             </div>
             <button ref={next} disabled={moving} className="ink" onClick={() => advance(-1)}>
               {forced?.length === 1
-                ? 'Back to library'
+                ? t(native, 'finishBtn')
                 : last
-                  ? 'Finish level'
-                  : journey && !result
-                    ? 'Try again'
-                    : 'Next word'}{' '}
+                  ? t(native, 'finishBtn')
+                  : t(native, 'continueBtn')}{' '}
               <ArrowRight size={19} />
             </button>
           </div>
@@ -457,7 +462,7 @@ export function Lesson({
             <h2>{title}</h2>
             {meanings.map((n) => (
               <button key={n} onClick={() => choose(n)}>
-                {concepts[n][1]}
+                {conceptText(native, n).clue}
               </button>
             ))}
           </div>
@@ -502,11 +507,7 @@ export function Lesson({
               })}
             </div>
             <div className="instruction">
-              {pack.id === 'ko'
-                ? 'Choose the missing syllable' + (gaps.length === 1 ? '' : 's')
-                : pack.id === 'ja'
-                  ? 'Choose the missing kana'
-                  : title}
+              {title}
               {!locked && !!used.length && (
                 <button aria-label="Undo last tile" onClick={() => pick(used.slice(0, -1))}>
                   <Undo2 size={18} />

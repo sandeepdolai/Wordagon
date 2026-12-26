@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { ArrowLeft, Check, Crown, RotateCcw, Sparkles } from 'lucide-react'
+import { t } from './locales'
 
 export type PlanTier = 'free' | 'monthly' | 'yearly'
 
@@ -28,10 +29,12 @@ export function PlanSheet({
   plan,
   onSelectPlan,
   onBack,
+  native = 'en',
 }: {
   plan: PlanTier
   onSelectPlan: (next: PlanTier) => void
   onBack?: () => void
+  native?: string
 }) {
   const [cycle, setCycle] = useState<BillingCycle>(plan === 'monthly' ? 'monthly' : 'yearly')
   const [busy, setBusy] = useState(false)
@@ -50,12 +53,12 @@ export function PlanSheet({
   const isSubscribed = plan !== 'free'
 
   return (
-    <section className="planShell" aria-label="Subscription plans">
+    <section className="planShell" aria-label={t(native, 'plusPlanTitle')}>
       {onBack && (
         <div className="authNav">
           <button type="button" className="authBackBtn" onClick={onBack}>
             <ArrowLeft size={16} />
-            Settings
+            {t(native, 'settingsTitle')}
           </button>
           <span className="authPreviewTag">UI Preview</span>
         </div>
@@ -67,11 +70,11 @@ export function PlanSheet({
         </span>
         <div className="planHeroCopy">
           <div className="authTitleRow">
-            <strong>RikoWord Plus</strong>
+            <strong>{t(native, 'plusPlanTitle')}</strong>
             {isSubscribed ? (
               <span className="planActivePill">Active preview</span>
             ) : (
-              <span className="planTrialPill">7-day free trial</span>
+              <span className="planTrialPill">{t(native, 'sevenDayTrial')}</span>
             )}
           </div>
           <p>
@@ -108,7 +111,7 @@ export function PlanSheet({
                 )
               }
             >
-              Switch to {plan === 'yearly' ? 'Monthly' : 'Yearly'}
+              {plan === 'yearly' ? t(native, 'monthly') : t(native, 'yearly')}
             </button>
             <button
               type="button"
@@ -131,12 +134,12 @@ export function PlanSheet({
               onClick={() => setCycle('monthly')}
             >
               <div className="planCycleTop">
-                <b>Monthly</b>
+                <b>{t(native, 'monthly')}</b>
               </div>
               <strong>
                 $4.99<small>/mo</small>
               </strong>
-              <span>Cancel anytime</span>
+              <span>{t(native, 'cancelAnytime')}</span>
             </button>
 
             <button
@@ -147,13 +150,13 @@ export function PlanSheet({
               onClick={() => setCycle('yearly')}
             >
               <div className="planCycleTop">
-                <b>Yearly</b>
-                <span className="planSaveTag">Save 33%</span>
+                <b>{t(native, 'yearly')}</b>
+                <span className="planSaveTag">{t(native, 'save33')}</span>
               </div>
               <strong>
                 $39.99<small>/yr</small>
               </strong>
-              <span>7-day free trial · $3.33/mo</span>
+              <span>{t(native, 'sevenDayTrial')} · $3.33/mo</span>
             </button>
           </div>
 
@@ -171,17 +174,17 @@ export function PlanSheet({
             }
           >
             {busy
-              ? 'Updating plan…'
+              ? '…'
               : cycle === 'yearly'
-                ? 'Start 7-day free trial · $39.99/yr'
-                : 'Continue with Monthly · $4.99/mo'}
+                ? t(native, 'startTrialBtn')
+                : t(native, 'continueMonthlyBtn')}
           </button>
         </>
       )}
 
       <div className="planCompare">
         <div className="planSection">
-          <small>INCLUDED IN PLUS</small>
+          <small>{t(native, 'includedInPlus')}</small>
           <ul>
             {plusFeatures.map((item) => (
               <li key={item}>
@@ -192,7 +195,7 @@ export function PlanSheet({
           </ul>
         </div>
         <div className="planSection muted">
-          <small>ALWAYS FREE</small>
+          <small>{t(native, 'alwaysFree')}</small>
           <ul>
             {freeFeatures.map((item) => (
               <li key={item}>

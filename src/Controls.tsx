@@ -25,12 +25,13 @@ import {
   Shield,
   UserRound,
 } from 'lucide-react'
-import { packs, concepts, levels, charts } from './lessons'
+import { packs, concepts, charts } from './lessons'
 import { dueReviews, position, token, type Study } from './study'
 import { Artwork } from './Artwork'
 import type { Account } from './cloud'
 import { AuthSheet, type PreviewUser } from './AuthSheet'
 import { PlanSheet, planLabel, type PlanTier } from './PlanSheet'
+import { conceptText, nativeOptions, t } from './locales'
 
 export interface PreviewAuth {
   user: PreviewUser | null
@@ -100,7 +101,7 @@ export function Reader({
   light: boolean
   theme: (v: boolean) => void
 }) {
-  const { data, patch, voices, speak, pack } = study
+  const { data, patch, voices, speak, pack, native } = study
   const voice = voices.filter((v) => v.lang.startsWith(pack.id))
   return (
     <>
@@ -121,7 +122,7 @@ export function Reader({
             {[true, false].map((v) => (
               <button key={String(v)} aria-pressed={v === light} onClick={() => theme(v)}>
                 {v ? <Sun size={19} /> : <Moon size={19} />}
-                {v ? 'Light' : 'Dark'}
+                {v ? t(native, 'lightLabel') : t(native, 'darkLabel')}
               </button>
             ))}
           </div>
@@ -131,7 +132,7 @@ export function Reader({
             aria-checked={data.audio}
             onClick={() => patch({ audio: !data.audio })}
           >
-            <Volume2 size={20} /> Auto-play <i />
+            <Volume2 size={20} /> {t(native, 'autoPlay')} <i />
           </button>
           <button
             role="switch"
@@ -139,15 +140,29 @@ export function Reader({
             aria-checked={data.feedback}
             onClick={() => patch({ feedback: !data.feedback })}
           >
-            <Vibrate size={20} /> Sound & touch <i />
+            <Vibrate size={20} /> {t(native, 'soundTouch')} <i />
           </button>
           <label>
-            Voice
+            {t(native, 'firstLanguage')}
+            <select
+              aria-label={t(native, 'firstLanguage')}
+              value={native}
+              onChange={(e) => patch({ native: e.target.value })}
+            >
+              {nativeOptions.map((n) => (
+                <option key={n.id} value={n.id}>
+                  {n.name === n.englishName ? n.name : `${n.name} (${n.englishName})`}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            {t(native, 'voiceLabel')}
             <select
               value={data.voice[pack.id] || ''}
               onChange={(e) => patch({ voice: { ...data.voice, [pack.id]: e.target.value } })}
             >
-              <option value="">Device default</option>
+              <option value="">{t(native, 'deviceDefault')}</option>
               {voice.map((v) => (
                 <option key={v.voiceURI} value={v.voiceURI}>
                   {v.name}
@@ -176,13 +191,13 @@ export function Reader({
 export function Dial({
   study,
   done,
-  action = (name: string) => 'Learn ' + name,
+  action,
 }: {
   study: Study
   done: () => void
-  action?: (englishName: string) => string
+  action?: (name: string) => string
 }) {
-  const { pack, patch } = study
+  const { pack, patch, native } = study
   const [pos, set] = useState(() => packs.indexOf(pack))
   const position = useRef(pos)
   const [target, aim] = useState(pos)
@@ -239,8 +254,29 @@ export function Dial({
     patch({ lang: packs[index].id })
     done()
   }
+  const chosenPack = packs[index]
+  const ctaLabel = action
+    ? action(chosenPack.name)
+    : t(native, 'learnLangBtn', { lang: native === 'en' ? chosenPack.englishName : chosenPack.name })
   return (
     <>
+      <div className="nativeBar">
+        <label className="nativePill">
+          <span>{t(native, 'iSpeak')}</span>
+          <select
+            aria-label={t(native, 'firstLanguage')}
+            value={native}
+            onChange={(e) => patch({ native: e.target.value })}
+          >
+            {nativeOptions.map((n) => (
+              <option key={n.id} value={n.id}>
+                {n.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <small className="nativeBarHint">{t(native, 'iWantToLearn')}</small>
+      </div>
       <div
         className={'dial' + (held ? ' held' : '')}
         role="listbox"
@@ -339,7 +375,7 @@ export function Dial({
         })}
       </div>
       <button className="ink learnLanguage" onClick={select}>
-        <span key={packs[index].id}>{action(packs[index].englishName)}</span>
+        <span key={chosenPack.id}>{ctaLabel}</span>
         <ArrowRight size={18} />
       </button>
     </>
@@ -408,7 +444,7 @@ export function Library({
   practice: (i: number | number[]) => void
   chart: () => void
 }) {
-  const { pack, data, star, speak } = study
+  const { pack, data, star, speak, native } = study
   const [filter, select] = useState(0)
   const [active, open] = useState<number | null>(null)
   const due = dueReviews(data)
@@ -424,58 +460,65 @@ export function Library({
             ? data.stars.includes(token(pack.id, i))
             : data.history[token(pack.id, i)]),
     )
-    .filter((i) =>
-      [pack.entries[i][0], concepts[i][1], pack.entries[i][1]].some((text) =>
+    .filter((i) => {
+      const loc = conceptText(native, i)
+      return [pack.entries[i][0], pack.entries[i][1], loc.word, loc.clue].some((text) =>
         text.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()),
-      ),
-    )
+      )
+    })
+  const chartLabel =
+    pack.id === 'ja'
+      ? t(native, 'kanaChart')
+      : t(native, 'chartTitle', { lang: native === 'en' ? pack.englishName : pack.name })
   return (
     <>
-      <h1>Library</h1>
+      <h1>{t(native, 'library')}</h1>
       <button className="menuRow" onClick={chart}>
         <b lang={pack.id} style={{ color: pack.color }}>
           {pack.glyph}
         </b>{' '}
-        {pack.id === 'ja' ? 'Kana chart' : pack.englishName + ' chart'} <ChevronRight />
+        {chartLabel} <ChevronRight />
       </button>
       <label className="searchWords">
         <Search size={19} />
         <input
           type="search"
-          placeholder={'Search ' + pack.name + ' words'}
+          placeholder={t(native, 'searchPlaceholder', { lang: pack.name })}
           aria-label="Search words"
           value={query}
           onChange={(e) => search(e.target.value)}
         />
       </label>
       <div className="segments">
-        {['All', 'Saved', 'Practiced', 'Review'].map((v, i) => (
-          <button key={v} aria-pressed={filter === i} onClick={() => select(i)}>
-            {v}
+        {(['filterAll', 'filterSaved', 'filterPracticed', 'filterReview'] as const).map((k, i) => (
+          <button key={k} aria-pressed={filter === i} onClick={() => select(i)}>
+            {t(native, k)}
           </button>
         ))}
       </div>
       {!entries.length && (
         <p>
           {query
-            ? 'No matching words.'
+            ? t(native, 'noMatches')
             : filter === 3
-              ? 'No reviews due. Keep practicing in Learn.'
+              ? t(native, 'noReviewsDue')
               : filter === 1
-                ? 'Tap the bookmark on a card to save it here.'
-                : 'Your answered words will appear here.'}
+                ? t(native, 'noSavedWords')
+                : t(native, 'noPracticedYet')}
         </p>
       )}
       {filter === 3 && entries.length > 0 && (
         <button className="ink" onClick={() => practice(entries)}>
-          Start review · {entries.length}
+          {t(native, 'startReview')} · {entries.length}
           <ArrowRight size={17} />
         </button>
       )}
       <div className="inventory">
         {entries.map((i) => {
           const [word, reading, example] = pack.entries[i]
+          const loc = conceptText(native, i)
           const saved = data.stars.includes(token(pack.id, i))
+          const rowHint = pack.id !== native ? loc.word : reading
           return (
             <div key={i}>
               <div className="wordLine">
@@ -485,7 +528,7 @@ export function Library({
                   </span>
                   <span lang={pack.id}>
                     {word}
-                    <small>{reading}</small>
+                    <small>{rowHint}</small>
                   </span>
                 </button>
                 <button className="orb" onClick={() => speak(word)} aria-label={'Hear ' + word}>
@@ -502,11 +545,12 @@ export function Library({
               </div>
               {active === i && (
                 <div className="detail">
-                  <p>{concepts[i][1]}</p>
+                  <p>{loc.clue}</p>
+                  {pack.id !== native && <small>{reading}</small>}
                   <div className="detailExample">
                     <div>
                       <span lang={pack.id}>{example}</span>
-                      {pack.id !== 'en' && <small>{concepts[i][2]}</small>}
+                      {pack.id !== native && <small>{loc.example}</small>}
                     </div>
                     <button
                       type="button"
@@ -518,7 +562,7 @@ export function Library({
                     </button>
                   </div>
                   <button className="ink" onClick={() => practice(i)}>
-                    Practice <ArrowRight size={17} />
+                    {t(native, 'learn')} <ArrowRight size={17} />
                   </button>
                 </div>
               )}
@@ -666,19 +710,27 @@ export function SettingsPanel({
   }
 
   if (section === 'plan') {
-    return <PlanSheet plan={plan} onSelectPlan={onSelectPlan} onBack={() => setSection('home')} />
+    return (
+      <PlanSheet
+        plan={plan}
+        onSelectPlan={onSelectPlan}
+        onBack={() => setSection('home')}
+        native={study.native}
+      />
+    )
   }
 
+  const { native } = study
   const displayName = liveUser
     ? liveUser.displayName || 'RikoWord Learner'
     : pUser
       ? pUser.name
-      : 'Sign in to RikoWord'
+      : t(native, 'signInTitle')
   const displaySub = liveUser
     ? liveUser.email || 'Signed in with Google'
     : pUser
       ? `${pUser.contact} · Preview`
-      : 'Google, Phone, or Gmail'
+      : t(native, 'signInSub')
   const avatarInitial = liveUser
     ? (liveUser.displayName || liveUser.email || 'R').slice(0, 1).toUpperCase()
     : pUser?.initials
@@ -721,7 +773,7 @@ export function SettingsPanel({
             <Crown size={18} />
           </span>
           <span className="settingsRowText">
-            <strong>RikoWord Plus</strong>
+            <strong>{t(native, 'plusPlanTitle')}</strong>
             <small>
               {plan === 'free'
                 ? 'Free plan · $4.99/mo or $39.99/yr (7-day trial)'
@@ -738,7 +790,7 @@ export function SettingsPanel({
       </div>
 
       <div className="settingsReaderWrap">
-        <small className="settingsSectionLabel">LEARNING & DISPLAY</small>
+        <small className="settingsSectionLabel">{t(native, 'learningDisplay')}</small>
         <Reader study={study} light={light} theme={theme} />
       </div>
     </div>
@@ -763,35 +815,35 @@ export function Stats({
   openSettings: (section?: SettingsSection) => void
   openStreak: () => void
 }) {
-  const { streak, shields, hasPlus, data, pack } = study
+  const { streak, shields, hasPlus, data, pack, native } = study
   const path = position(data)
   const entries = pack.entries.map((_, i) => data.history[token(pack.id, i)]).filter(Boolean)
   const userName = account.user?.displayName || preview.user?.name
   const userSub = account.user?.email || preview.user?.contact
   return (
     <>
-      <h1>Progress</h1>
+      <h1>{t(native, 'progress')}</h1>
       <div className="progressCards">
         {rank}
         <button type="button" className="readout readoutBtn" onClick={openStreak}>
           <Flame size={31} color="#F2B90C" />
           <strong>
-            {streak} day{streak === 1 ? '' : 's'}
+            {streak} {streak === 1 ? t(native, 'daySingular') : t(native, 'dayPlural')}
           </strong>
-          <span>Practice streak</span>
+          <span>{t(native, 'practiceStreak')}</span>
           <small className={'readoutShield' + (hasPlus ? ' plus' : shields.count === 0 ? ' empty' : '')}>
             <Shield size={12} />
-            {hasPlus ? 'Unlimited' : `${shields.count}/5 shields`}
+            {hasPlus ? t(native, 'unlimited') : t(native, 'shieldsCount', { n: shields.count })}
           </small>
         </button>
       </div>
       <div className="summary">
         <h2>{pack.name}</h2>
-        {['Practiced', 'Spelled', 'Meaning understood', 'Mastered'].map((v, i) => {
+        {(['practiced', 'spelled', 'meaningUnderstood', 'mastered'] as const).map((k, i) => {
           const n = entries.filter((r) => r.stage >= i).length
           return (
-            <div key={v}>
-              {v}
+            <div key={k}>
+              {t(native, k)}
               <b>
                 {n} / {pack.entries.length}
               </b>
@@ -800,15 +852,13 @@ export function Stats({
           )
         })}
         <div>
-          Journey{' '}
+          {t(native, 'journey')}{' '}
           <b>
             {path.completed} / {path.length}
           </b>
           <progress max={path.length} value={path.completed} />
         </div>
-        <p>
-          Spell a word, choose its meaning, then spell it again at least a day later to master it.
-        </p>
+        <p>{t(native, 'masteryTip')}</p>
       </div>
       {stats}
       <button type="button" className="settingsShortcut" onClick={() => openSettings('home')}>
@@ -820,12 +870,16 @@ export function Stats({
           )}
         </span>
         <span className="settingsRowText">
-          <strong>{userName || 'Account & RikoWord Plus'}</strong>
-          <small>{userSub ? `${userSub} · ${planLabel(plan)}` : `${planLabel(plan)} · Manage in Settings`}</small>
+          <strong>{userName || `Account & ${t(native, 'plusPlanTitle')}`}</strong>
+          <small>
+            {userSub
+              ? `${userSub} · ${planLabel(plan)}`
+              : `${planLabel(plan)} · ${t(native, 'settingsTitle')}`}
+          </small>
         </span>
         <span className="settingsRowMeta">
           <span className={'settingsPlanPill' + (plan !== 'free' ? ' active' : '')}>
-            {plan === 'free' ? 'Settings' : 'Plus'}
+            {plan === 'free' ? t(native, 'settingsTitle') : 'Plus'}
           </span>
           <ChevronRight size={17} />
         </span>
@@ -841,6 +895,12 @@ const paths = [
 ]
 const tabs = ['Learn', 'Library', 'Battle', 'Progress'] as const
 export type Tab = (typeof tabs)[number]
+const tabKeys = {
+  Learn: 'learn',
+  Library: 'library',
+  Battle: 'battle',
+  Progress: 'progress',
+} as const
 export function Dock({
   tab,
   menu,
@@ -857,6 +917,7 @@ export function Dock({
   speed: () => void
 }) {
   const open = !!menu
+  const { native } = study
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!open) return
@@ -887,6 +948,8 @@ export function Dock({
       old?.focus({ preventScroll: true })
     }
   }, [open])
+  const menuTitle =
+    menu === 'Difficulty' ? t(native, 'difficultyTitle') : menu === 'Battle' ? t(native, 'battle') : menu
   return (
     <>
       {open && <div className="scrim" onClick={() => show('')} />}
@@ -894,22 +957,22 @@ export function Dock({
         className={'dock' + (open ? ' dockOpen' : '')}
         role={open ? 'dialog' : undefined}
         aria-modal={open || undefined}
-        aria-label={open ? menu : undefined}
+        aria-label={open ? menuTitle : undefined}
         ref={ref}
       >
         {open && (
-          <section className="popMenu" aria-label={menu}>
+          <section className="popMenu" aria-label={menuTitle}>
             {menu === 'Difficulty' ? (
-              levels.map((l, i) => (
+              (['easy', 'medium', 'hard'] as const).map((k, i) => (
                 <button
-                  key={l}
+                  key={k}
                   onClick={() => {
                     study.patch({ level: i })
                     show('')
                   }}
                 >
                   <i style={{ background: ['#3CC76A', '#F2B90C', '#F0443A'][i] }} />
-                  {l}
+                  {t(native, k)}
                   <small>{['1 gap', '2–3 gaps', 'Most letters'][i]}</small>
                   {study.data.level === i && <Check size={17} />}
                 </button>
@@ -917,10 +980,10 @@ export function Dock({
             ) : (
               <>
                 <button onClick={() => navigate('Battle')}>
-                  <Bot /> Bot battle
+                  <Bot /> {t(native, 'botBattle')}
                 </button>
                 <button onClick={() => navigate('Multiplayer')}>
-                  <Users /> Multiplayer
+                  <Users /> {t(native, 'multiplayer')}
                 </button>
                 <button
                   onClick={() => {
@@ -928,10 +991,10 @@ export function Dock({
                     speed()
                   }}
                 >
-                  <Zap /> Speed run
+                  <Zap /> {t(native, 'speedRun')}
                 </button>
                 <button onClick={() => navigate('Leaders')}>
-                  <BarChart3 /> Weekly leaderboard
+                  <BarChart3 /> {t(native, 'leaderboard')}
                 </button>
               </>
             )}
@@ -957,13 +1020,13 @@ export function Dock({
               >
                 <path d={paths[i]} />
               </svg>
-              {label}
+              {t(native, tabKeys[label])}
             </button>
           ))}
         </nav>
         {open && (
           <>
-            <strong>{menu}</strong>
+            <strong>{menuTitle}</strong>
             <button className="orb" aria-label="Close menu" onClick={() => show('')}>
               <X size={19} />
             </button>
